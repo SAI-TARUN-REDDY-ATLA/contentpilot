@@ -1,6 +1,6 @@
-# RhymeForge
+# ContentPilot
 
-Free-first, GitHub Actions-ready generator for original child-rhyme Shorts/Reels.
+Free-first video automation starter, beginning with child-rhyme Shorts/Reels and designed to expand to other content types.
 
 The MVP creates a vertical MP4 from a reviewed rhyme definition using only Python's
 standard library and FFmpeg. It intentionally does **not** download copyrighted
@@ -14,8 +14,10 @@ python3 -m src.generate --input examples/twinkle.json --output output/twinkle.mp
 ffprobe -v error -show_entries stream=width,height,duration -of default=nw=1 output/twinkle.mp4
 ```
 
-Requirements: Python 3.9+ and FFmpeg. The output is 1080x1920, with animated
-original vector scenes and timed on-screen lyrics. No API key is required.
+Requirements: Python 3.9+ and FFmpeg. The output is a silent 1080x1920 video with
+static bitmap scenes and timed on-screen lyrics. No API key is required.
+Automatic script generation, narration, multi-account management, and platform
+publishing are not implemented yet.
 
 ## Add a rhyme
 
@@ -25,11 +27,10 @@ and license in `assets/attribution/SOURCES.md`.
 
 ## GitHub Actions
 
-The workflow in `.github/workflows/daily.yml` renders one reviewed rhyme on a daily
-schedule and stores the MP4 as a short-lived artifact. It can also be started from
-the Actions tab. Scheduling is intentionally separated from publishing: YouTube and
-Instagram credentials must be added later as repository secrets, and publishing
-should remain approval-gated until tested.
+The workflow in `.github/workflows/render.yml` renders the example rhyme when
+manually started from the Actions tab and stores the MP4 as a short-lived artifact.
+It does not schedule daily runs or publish to any platform. Publishing adapters
+and secure account authorization are future work.
 
 ## Safety and monetization
 

@@ -1,10 +1,7 @@
-name: Daily rhyme video
+name: ContentPilot video render
 
 on:
   workflow_dispatch:
-  schedule:
-    # Avoid the top of the hour, where scheduled jobs are more likely to queue.
-    - cron: "17 6 * * *"
 
 permissions:
   contents: read
