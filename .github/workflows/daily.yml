@@ -1,0 +1,33 @@
+name: Daily rhyme video
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Avoid the top of the hour, where scheduled jobs are more likely to queue.
+    - cron: "17 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Test
+        run: python -m unittest discover -s tests -v
+      - name: Generate video
+        run: python -m src.generate --input examples/twinkle.json --output output/twinkle.mp4
+      - name: Upload generated short
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-rhyme-${{ github.run_number }}
+          path: |
+            output/twinkle.mp4
+            output/twinkle.json
+          retention-days: 3

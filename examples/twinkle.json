@@ -1,0 +1,15 @@
+{
+  "id": "twinkle-demo",
+  "title": "Twinkle Little Star",
+  "description": "A gentle original star-themed rhyme for a short video.",
+  "width": 1080,
+  "height": 1920,
+  "background": "#101b4d",
+  "accent": "#ffd166",
+  "lines": [
+    {"text": "Little star, your lantern glows", "duration": 2.5},
+    {"text": "Softly where the night wind blows", "duration": 2.5},
+    {"text": "Close your eyes and dream up high", "duration": 2.5},
+    {"text": "Silver wishes fill the sky", "duration": 2.5}
+  ]
+}
