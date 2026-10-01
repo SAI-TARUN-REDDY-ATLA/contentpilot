@@ -3,3 +3,7 @@ output/*
 __pycache__/
 *.pyc
 .DS_Store
+client_secrets*.json
+token*.json
+.env
+.env.*

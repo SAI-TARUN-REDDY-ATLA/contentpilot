@@ -6,6 +6,10 @@
   "height": 1920,
   "background": "#101b4d",
   "accent": "#ffd166",
+  "youtube": {
+    "category_id": "24",
+    "tags": ["children's rhyme", "nursery rhyme", "kids short"]
+  },
   "lines": [
     {"text": "Little star, your lantern glows", "duration": 2.5},
     {"text": "Softly where the night wind blows", "duration": 2.5},

@@ -16,8 +16,8 @@ ffprobe -v error -show_entries stream=width,height,duration -of default=nw=1 out
 
 Requirements: Python 3.9+ and FFmpeg. The output is a silent 1080x1920 video with
 static bitmap scenes and timed on-screen lyrics. No API key is required.
-Automatic script generation, narration, multi-account management, and platform
-publishing are not implemented yet.
+Automatic script generation, narration, and multi-account management are not
+implemented yet. YouTube upload is supported after OAuth secrets are configured.
 
 ## Add a rhyme
 
@@ -28,9 +28,40 @@ and license in `assets/attribution/SOURCES.md`.
 ## GitHub Actions
 
 The workflow in `.github/workflows/render.yml` renders the example rhyme when
-manually started from the Actions tab and stores the MP4 as a short-lived artifact.
-It does not schedule daily runs or publish to any platform. Publishing adapters
-and secure account authorization are future work.
+manually started from the Actions tab, stores the MP4 as a short-lived artifact,
+then uploads it to YouTube. It does not schedule daily runs.
+
+### Configure YouTube upload
+
+1. In Google Cloud, create a project, enable **YouTube Data API v3**, configure the
+   OAuth consent screen, and create an OAuth **Desktop app** client.
+2. Authorize the intended YouTube channel locally with the
+   `https://www.googleapis.com/auth/youtube.upload` scope and obtain an offline
+   refresh token. Do not put credentials in this repository or chat.
+3. In GitHub, open **Settings → Secrets and variables → Actions** and add:
+   - `YOUTUBE_CLIENT_ID`
+   - `YOUTUBE_CLIENT_SECRET`
+   - `YOUTUBE_REFRESH_TOKEN`
+4. Create a GitHub environment named `youtube-production`. Add required reviewers
+   when your GitHub plan permits it, and restrict it to the `main` branch.
+5. Run **ContentPilot video render** from Actions. It defaults to **private**;
+   choose `public` only after checking the generated content.
+
+The child-rhyme workflow explicitly declares the upload **made for kids**. Change
+that declaration if you later publish content with a different intended audience.
+The first upload may require Google/YouTube application verification or an API audit
+before public visibility is permitted. OAuth apps left in Testing can have
+short-lived refresh tokens. A token must belong to the channel you intend to use.
+
+For a credential-free metadata check:
+
+```bash
+python3 -m src.youtube_upload --video output/twinkle.mp4 --input examples/twinkle.json --made-for-kids --dry-run
+```
+
+Install `requirements.txt` for real uploading. Never expose upload secrets to
+untrusted branches or pull requests. Failed workflows should be inspected before
+rerunning, because rerunning a successful upload can create duplicate videos.
 
 ## Safety and monetization
 
