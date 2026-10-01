@@ -12,7 +12,7 @@ on:
       batch_count:
         description: "Number of brainrot videos to produce"
         required: true
-        default: "5"
+        default: "1"
         type: choice
         options: ["1", "2", "3", "4", "5"]
       topic:
