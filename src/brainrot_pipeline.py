@@ -111,8 +111,8 @@ def run_single_brainrot(trend: BrainrotTrend, output_video: Path, video_num: int
     # Step 6 – Composite
     print("[6/6] 🎞️ Compositing split-screen brainrot video...")
     if not GAMEPLAY_PATH.exists():
-        print("      ⚠️  Gameplay file not found, downloading...")
-        _download_gameplay()
+        print("      ⚡ Gameplay file not found — generating via FFmpeg...")
+        _generate_gameplay()
 
     composite_brainrot_video(
         top_scene_images=top_scenes,
@@ -127,16 +127,25 @@ def run_single_brainrot(trend: BrainrotTrend, output_video: Path, video_num: int
     return output_video
 
 
-def _download_gameplay():
+def _generate_gameplay():
+    """Generate procedural animated Minecraft-style gameplay strip using FFmpeg.
+    Works in CI with no auth, no yt-dlp, no external dependencies."""
     import subprocess
     GAMEPLAY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    print("      Generating procedural gameplay background via FFmpeg...")
     subprocess.run([
-        ".venv/bin/yt-dlp",
-        "--download-sections", "*0-60",
-        "-f", "bestvideo[ext=mp4][height<=1080]+bestaudio/best[ext=mp4]",
-        "-o", str(GAMEPLAY_PATH),
-        "https://www.youtube.com/watch?v=u7kdVe8q5zs"
-    ], check=True)
+        "ffmpeg", "-y",
+        "-f", "lavfi", "-i",
+        "color=c=0x0d1b0a:s=1080x880:r=30,"
+        "geq="
+        "r='clip(128+80*sin(2*PI*X/60+T*4)+40*cos(2*PI*Y/90+T*2),0,255)':"
+        "g='clip(80+60*sin(2*PI*X/80+T*3)+30*sin(2*PI*Y/60+T*5),0,255)':"
+        "b='clip(20+15*cos(2*PI*(X+Y)/120+T*6),0,255)'",
+        "-t", "70",
+        "-c:v", "libx264", "-preset", "fast", "-pix_fmt", "yuv420p",
+        str(GAMEPLAY_PATH)
+    ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    print(f"      ✅ Gameplay generated ({GAMEPLAY_PATH.stat().st_size // 1024} KB)")
 
 
 def run_daily_batch(count: int = 5, output_dir: Path = Path("output/brainrot")) -> List[Path]:
