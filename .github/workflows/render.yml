@@ -58,10 +58,10 @@ jobs:
           ffmpeg -y \
             -f lavfi -i \
             "color=c=0x0d1b0a:s=1080x880:r=30,\
-geq=\
-r='clip(128+80*sin(2*PI*X/60+T*4)+40*cos(2*PI*Y/90+T*2),0,255)':\
-g='clip(80+60*sin(2*PI*X/80+T*3)+30*sin(2*PI*Y/60+T*5),0,255)':\
-b='clip(20+15*cos(2*PI*(X+Y)/120+T*6),0,255)'" \
+            geq=\
+            r='clip(128+80*sin(2*PI*X/60+T*4)+40*cos(2*PI*Y/90+T*2),0,255)':\
+            g='clip(80+60*sin(2*PI*X/80+T*3)+30*sin(2*PI*Y/60+T*5),0,255)':\
+            b='clip(20+15*cos(2*PI*(X+Y)/120+T*6),0,255)'" \
             -t 70 \
             -c:v libx264 -preset fast -pix_fmt yuv420p \
             assets/gameplay/minecraft_parkour.mp4
