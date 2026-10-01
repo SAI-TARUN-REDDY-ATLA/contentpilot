@@ -2,7 +2,11 @@ name: ContentPilot Brainrot Daily 5-Video Factory
 
 on:
   schedule:
-    - cron: "0 2 * * *"  # Runs at 7:30 AM IST (2:00 UTC) every day
+    - cron: "30 0 * * *"   # Video 1 — 6:00 AM IST
+    - cron: "30 3 * * *"   # Video 2 — 9:00 AM IST
+    - cron: "30 6 * * *"   # Video 3 — 12:00 PM IST
+    - cron: "30 9 * * *"   # Video 4 — 3:00 PM IST
+    - cron: "30 12 * * *"  # Video 5 — 6:00 PM IST
   workflow_dispatch:
     inputs:
       batch_count:
@@ -58,13 +62,18 @@ jobs:
       - name: Run Test Suite
         run: python -m unittest discover -s tests -v
 
-      - name: Generate Daily Brainrot Batch
+      - name: Generate Brainrot Video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
         run: |
-          COUNT="${{ github.event.inputs.batch_count || '5' }}"
           TOPIC="${{ github.event.inputs.topic || '' }}"
+          # Scheduled runs always produce 1 video; manual dispatch uses chosen count
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            COUNT=1
+          else
+            COUNT="${{ github.event.inputs.batch_count || '1' }}"
+          fi
           if [ -n "$TOPIC" ]; then
             python -m src.brainrot_pipeline --batch 1 --topic "$TOPIC" --output output/brainrot
           else
