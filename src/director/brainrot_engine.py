@@ -171,8 +171,10 @@ def generate_brainrot_blueprint(
     # Return high-converting fallback
     data = dict(FALLBACK_BRAINROT_STORIES[0])
     if topic:
-        data["title"] = f"{topic.title()} #shorts"
-        data["youtube"]["title"] = f"{topic.title()} Gone Wrong! 💀 #shorts"
+        # Keep fallback titles ≤ 100 chars
+        short_topic = topic[:60] if len(topic) > 60 else topic
+        data["title"] = f"{short_topic.title()} #shorts"[:100]
+        data["youtube"]["title"] = f"{short_topic.title()} Gone Wrong! 💀 #shorts"[:100]
     return _dict_to_blueprint(data)
 
 
@@ -180,10 +182,21 @@ def _dict_to_blueprint(data: Dict[str, Any]) -> StoryBlueprint:
     scenes = [SceneDefinition.from_dict(s) for s in data["scenes"]]
     music = MusicPromptDefinition.from_dict(data.get("music", {}))
     youtube = YouTubeSEO.from_dict(data.get("youtube", {}))
+    # Enforce YouTube's 100-char title limit at source
+    raw_title = data["title"]
+    if len(raw_title) > 100:
+        raw_title = raw_title[:97].rstrip() + "..."
+    if len(youtube.title) > 100:
+        youtube = YouTubeSEO(
+            title=youtube.title[:97].rstrip() + "...",
+            description=youtube.description,
+            tags=youtube.tags,
+            category_id=youtube.category_id
+        )
     return StoryBlueprint(
         id=data.get("id", "brainrot-viral"),
         niche="brainrot",
-        title=data["title"],
+        title=raw_title,
         hook=data.get("hook", scenes[0].narration_line if scenes else ""),
         target_duration=int(data.get("target_duration", 35)),
         voice_name=data.get("voice_name", "en-US-ChristopherNeural"),

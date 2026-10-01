@@ -15,10 +15,13 @@ def youtube_metadata(data: dict, privacy_status: str, made_for_kids: bool) -> di
     config = data.get("youtube", {})
     title = str(config.get("title") or data.get("title", "")).strip()
     description = str(config.get("description") or data.get("description", "")).strip()
-    if not title or len(title) > 100:
-        raise ValueError("YouTube title must be 1-100 characters")
+    if not title:
+        raise ValueError("YouTube title cannot be empty")
+    # Auto-truncate to YouTube's limits instead of hard-crashing
+    if len(title) > 100:
+        title = title[:97].rstrip() + "..."
     if len(description) > 5000:
-        raise ValueError("YouTube description must be at most 5000 characters")
+        description = description[:4997].rstrip() + "..."
     tags = config.get("tags", [])
     if not isinstance(tags, list) or any(not isinstance(tag, str) for tag in tags):
         raise ValueError("youtube.tags must be a list of strings")
