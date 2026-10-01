@@ -7,3 +7,5 @@ client_secrets*.json
 token*.json
 .env
 .env.*
+.venv/
+*.egg-info/

@@ -12,13 +12,13 @@ SCOPE = "https://www.googleapis.com/auth/youtube.upload"
 def youtube_metadata(data: dict, privacy_status: str, made_for_kids: bool) -> dict:
     if privacy_status not in {"private", "unlisted", "public"}:
         raise ValueError("privacy status must be private, unlisted, or public")
-    title = str(data.get("title", "")).strip()
-    description = str(data.get("description", "")).strip()
+    config = data.get("youtube", {})
+    title = str(config.get("title") or data.get("title", "")).strip()
+    description = str(config.get("description") or data.get("description", "")).strip()
     if not title or len(title) > 100:
         raise ValueError("YouTube title must be 1-100 characters")
     if len(description) > 5000:
         raise ValueError("YouTube description must be at most 5000 characters")
-    config = data.get("youtube", {})
     tags = config.get("tags", [])
     if not isinstance(tags, list) or any(not isinstance(tag, str) for tag in tags):
         raise ValueError("youtube.tags must be a list of strings")
