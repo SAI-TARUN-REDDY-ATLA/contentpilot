@@ -113,7 +113,16 @@ jobs:
           python-version: "3.11"
 
       - name: Install Dependencies
-        run: python -m pip install -r requirements.txt
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python -m pip install -r requirements.txt
+
+      - name: Restore Upload History (duplicate check)
+        uses: actions/cache/restore@v4
+        with:
+          path: .upload-history
+          key: upload-history-${{ github.run_id }}
+          restore-keys: upload-history-
 
       - name: Upload All Videos to YouTube
         env:
@@ -124,20 +133,36 @@ jobs:
         run: |
           # Every video is attempted; the step fails if any upload failed or nothing was rendered.
           shopt -s nullglob
-          uploaded=0; failed=0
+          mkdir -p .upload-history
+          uploaded=0; failed=0; gated=0
           for mp4 in output/brainrot/*.mp4; do
             json="${mp4%.mp4}.json"
             [ -f "$json" ] || { echo "::error::No manifest for $mp4"; failed=$((failed+1)); continue; }
+            if ! gate=$(python -m src.quality_gate check --video "$mp4" --input "$json" 2>&1); then
+              echo "::error::$gate"; gated=$((gated+1))
+              echo "| $(basename "$mp4") | — | 🚫 ${gate//$'\n'/; } |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             echo "Uploading: $mp4"
-            if python -m src.youtube_upload --video "$mp4" --input "$json" --privacy "$PRIVACY"; then
+            if out=$(python -m src.youtube_upload --video "$mp4" --input "$json" --privacy "$PRIVACY"); then
+              echo "$out"
+              vid="${out##*youtu.be/}"
+              python -m src.quality_gate record --video "$mp4" --input "$json" --video-id "$vid"
               uploaded=$((uploaded+1))
             else
               echo "::error::Upload failed for $mp4"; failed=$((failed+1))
             fi
           done
-          echo "Uploaded: $uploaded, failed: $failed"
-          echo "**Uploaded: $uploaded · Failed: $failed**" >> "$GITHUB_STEP_SUMMARY"
-          [ "$uploaded" -gt 0 ] && [ "$failed" -eq 0 ]
+          echo "Uploaded: $uploaded, blocked by gate: $gated, failed: $failed"
+          echo "**Uploaded: $uploaded · Blocked by gate: $gated · Failed: $failed**" >> "$GITHUB_STEP_SUMMARY"
+          [ "$uploaded" -gt 0 ] && [ "$failed" -eq 0 ] && [ "$gated" -eq 0 ]
+
+      - name: Save Upload History
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .upload-history
+          key: upload-history-${{ github.run_id }}
 
   report-missed-slot:
     needs: [produce-brainrot-batch, publish-to-youtube]

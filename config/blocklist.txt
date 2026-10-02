@@ -1,0 +1,32 @@
+# Quality gate blocklist: one name or term per line, case-insensitive, whole-word match.
+# Any hit in a video's title, description, tags or script stops the upload.
+# Real people (streamers, athletes, celebrities, influencers). Never name or impersonate real people.
+caseoh
+baby gronk
+livvy dunne
+kai cenat
+gigachad
+ernest khalimov
+mrbeast
+ishowspeed
+adin ross
+duke dennis
+xqc
+pewdiepie
+logan paul
+jake paul
+ksi
+andrew tate
+elon musk
+taylor swift
+drake
+kanye
+donald trump
+joe biden
+# Slurs and terms YouTube policy treats as hateful or adult
+retard
+retarded
+nazi
+hitler
+porn
+nsfw

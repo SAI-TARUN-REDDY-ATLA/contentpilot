@@ -1,4 +1,4 @@
-"""Brainrot Director Engine: Generates viral Skibidi, CaseOh, GigaChad, and Meme Lore shorts."""
+"""Brainrot Director Engine: Generates viral Skibidi, Snackzilla, the Sigma Final Boss, and Meme Lore shorts."""
 
 import json
 import os
@@ -9,12 +9,14 @@ from .schemas import StoryBlueprint, SceneDefinition, MusicPromptDefinition, You
 
 
 BRAINROT_SYSTEM_PROMPT = """You are an elite Brainrot YouTube Shorts Director who creates viral 30-45 second animated meme stories with millions of views.
-Your target audience loves chaotic Gen-Z and Gen-Alpha brainrot lore (Skibidi Toilet, CaseOh, GigaChad, Baby Gronk, Livvy Dunne, Kai Cenat, Fanum Tax, Grimace Shake, Mewing, Looksmaxxing, Ohio, Italian Brainrot).
+Your target audience loves chaotic Gen-Z and Gen-Alpha brainrot lore (Skibidi Toilet, Snackzilla, the Sigma Final Boss, Captain Rizz, the Mewing Queen, the Streamer King, Fanum Tax, Grimace Shake, Mewing, Looksmaxxing, Ohio, Italian Brainrot).
+
+HARD RULE: NEVER name, depict, voice or impersonate a real person (streamers, athletes, celebrities, influencers, politicians) or any real child. Use original characters or fictional meme creatures only.
 
 RETENTION RULES FOR BRAINROT SHORTS:
 1. THE HOOK (0s - 3s):
    - Loud, absurd, impossible claim or clash of two meme titans.
-   - Example: "CaseOh just broke into the Skibidi Toilet bunker looking for a midnight snack, but what he found was terrifying."
+   - Example: "Snackzilla just broke into the Skibidi Toilet bunker looking for a midnight snack, but what he found was terrifying."
 2. THE ESCALATION (4s - 25s):
    - Rapid-fire chaotic dialogue packed with brainrot slang (rizz, gyatt, fanum tax, mogging, mewing, sigma, ohio).
    - Total narration: 80 to 110 words (fast pacing, ~35-40 seconds).
@@ -22,11 +24,11 @@ RETENTION RULES FOR BRAINROT SHORTS:
    - The unexpected absurdity or ultimate mogging moment.
 4. MANDATORY ENDING CTA (33s - 38s):
    - The script MUST end with a chaotic Brainrot Like/Subscribe/Comment call to action!
-   - Example: "Drop a like, subscribe, and comment your mewing streak right now, or CaseOh will eat your Wi-Fi router tonight! 💀"
+   - Example: "Drop a like, subscribe, and comment your mewing streak right now, or Snackzilla will eat your Wi-Fi router tonight! 💀"
 5. SCENE BREAKDOWN (5 to 7 scenes, each 4-6 seconds):
    - Each scene must have:
      * narration_line: spoken words.
-     * character_visual: specific 3D vibrant meme character description for the top half (e.g. "3D Pixar style CaseOh in orange hoodie screaming at refrigerator, vibrant colorful lighting").
+     * character_visual: specific 3D vibrant meme character description for the top half (e.g. "3D Pixar style Snackzilla in orange hoodie screaming at refrigerator, vibrant colorful lighting").
      * sfx_cue: vine_boom, metal_pipe, bruh, huh, or what_the_hell.
 """
 
@@ -57,8 +59,8 @@ Respond ONLY with valid JSON:
   ],
   "youtube": {
     "title": "Viral Clickbait Title with Emojis 💀 #shorts",
-    "description": "Like and subscribe or you get sent to Ohio! 😂👇\\n\\n#shorts #brainrot #skibidi #caseoh #memes #fyp #viral #sigma #rizz",
-    "tags": ["brainrot", "skibidi", "caseoh", "memes", "shorts", "sigma", "rizz", "ohio", "fyp"],
+    "description": "Like and subscribe or you get sent to Ohio! 😂👇\\n\\n#shorts #brainrot #skibidi #snackzilla #memes #fyp #viral #sigma #rizz",
+    "tags": ["brainrot", "skibidi", "snackzilla", "memes", "shorts", "sigma", "rizz", "ohio", "fyp"],
     "category_id": "23"
   }
 }
@@ -67,10 +69,10 @@ Respond ONLY with valid JSON:
 
 FALLBACK_BRAINROT_STORIES = [
     {
-        "id": "caseoh-vs-skibidi",
+        "id": "snackzilla-vs-skibidi",
         "niche": "brainrot",
-        "title": "CaseOh vs The Final Skibidi Boss",
-        "hook": "CaseOh just broke into the Skibidi Toilet headquarters because he heard they had an unlimited buffet.",
+        "title": "Snackzilla vs The Final Skibidi Boss",
+        "hook": "Snackzilla just broke into the Skibidi Toilet headquarters because he heard they had an unlimited buffet.",
         "target_duration": 36,
         "voice_name": "en-US-ChristopherNeural",
         "music": {
@@ -82,15 +84,15 @@ FALLBACK_BRAINROT_STORIES = [
         "scenes": [
             {
                 "scene_index": 1,
-                "narration_line": "CaseOh just broke into the Skibidi Toilet headquarters because he heard they had an unlimited buffet.",
-                "visual_prompt": "3D cartoon CaseOh wearing giant orange hoodie smashing through brick wall of futuristic glowing laboratory, vibrant colors, 8k Pixar style",
+                "narration_line": "Snackzilla just broke into the Skibidi Toilet headquarters because he heard they had an unlimited buffet.",
+                "visual_prompt": "3D cartoon Snackzilla wearing giant orange hoodie smashing through brick wall of futuristic glowing laboratory, vibrant colors, 8k Pixar style",
                 "camera_motion": "fast zoom punch",
                 "estimated_duration": 5.2,
                 "sfx_cue": "vine_boom"
             },
             {
                 "scene_index": 2,
-                "narration_line": "The Skibidi King tried to hit him with the ultimate Ohio laser, but CaseOh's gravitational pull absorbed it instantly.",
+                "narration_line": "The Skibidi King tried to hit him with the ultimate Ohio laser, but Snackzilla's gravitational pull absorbed it instantly.",
                 "visual_prompt": "Giant golden Skibidi toilet with glowing red laser eyes shooting energy beam at huge smiling streamer character, electric sparks, 3D render",
                 "camera_motion": "camera shake",
                 "estimated_duration": 5.5,
@@ -98,23 +100,23 @@ FALLBACK_BRAINROT_STORIES = [
             },
             {
                 "scene_index": 3,
-                "narration_line": "Then Baby Gronk showed up to rizz up the camera crew, while Livvy Dunne was doing a mewing streak in the corner.",
-                "visual_prompt": "Funny 3D stylized Baby Gronk flexing with golden chain next to Livvy Dunne mewing with jawline pointer finger, vibrant neon background",
+                "narration_line": "Then Captain Rizz showed up to rizz up the camera crew, while the Mewing Queen was doing a mewing streak in the corner.",
+                "visual_prompt": "Funny 3D stylized Captain Rizz flexing with golden chain next to the Mewing Queen mewing with jawline pointer finger, vibrant neon background",
                 "camera_motion": "pan right",
                 "estimated_duration": 5.8,
                 "sfx_cue": "huh_sound"
             },
             {
                 "scene_index": 4,
-                "narration_line": "That's when GigaChad entered the room and hit everyone with a level ten sigma mogging stare.",
-                "visual_prompt": "Chiseled 3D GigaChad in black suit with glowing sunglasses staring intensely, sharp jawline, cinematic gold lighting",
+                "narration_line": "That's when the Sigma Final Boss entered the room and hit everyone with a level ten sigma mogging stare.",
+                "visual_prompt": "Chiseled 3D the Sigma Final Boss in black suit with glowing sunglasses staring intensely, sharp jawline, cinematic gold lighting",
                 "camera_motion": "slow push in",
                 "estimated_duration": 5.0,
                 "sfx_cue": "vine_boom"
             },
             {
                 "scene_index": 5,
-                "narration_line": "CaseOh ate the entire building in one bite and asked where the dessert was.",
+                "narration_line": "Snackzilla ate the entire building in one bite and asked where the dessert was.",
                 "visual_prompt": "Hilarious giant cartoon character taking a massive bite out of a skyscraper like a chocolate bar, funny crumbs, 3D animated",
                 "camera_motion": "zoom out",
                 "estimated_duration": 4.5,
@@ -122,17 +124,17 @@ FALLBACK_BRAINROT_STORIES = [
             },
             {
                 "scene_index": 6,
-                "narration_line": "Subscribe, like, and comment your mewing streak right now, or CaseOh will eat your refrigerator tonight! 💀",
-                "visual_prompt": "Funny CaseOh looking directly at viewer holding giant fork and knife with glowing red eyes, glowing Subscribe button in neon",
+                "narration_line": "Subscribe, like, and comment your mewing streak right now, or Snackzilla will eat your refrigerator tonight! 💀",
+                "visual_prompt": "Funny Snackzilla looking directly at viewer holding giant fork and knife with glowing red eyes, glowing Subscribe button in neon",
                 "camera_motion": "fast punch in",
                 "estimated_duration": 5.5,
                 "sfx_cue": "vine_boom"
             }
         ],
         "youtube": {
-            "title": "CaseOh Ate The Skibidi Toilet Boss?! 💀 #shorts",
-            "description": "Like, subscribe, and comment your mewing streak or CaseOh will raid your kitchen! 😂👇\n\n#shorts #brainrot #caseoh #skibidi #sigma #mewing #memes #fyp #viral",
-            "tags": ["shorts", "brainrot", "caseoh", "skibidi", "sigma", "mewing", "memes", "fyp", "funny"],
+            "title": "Snackzilla Ate The Skibidi Toilet Boss?! 💀 #shorts",
+            "description": "Like, subscribe, and comment your mewing streak or Snackzilla will raid your kitchen! 😂👇\n\n#shorts #brainrot #snackzilla #skibidi #sigma #mewing #memes #fyp #viral",
+            "tags": ["shorts", "brainrot", "snackzilla", "skibidi", "sigma", "mewing", "memes", "fyp", "funny"],
             "category_id": "23"
         }
     }
@@ -145,7 +147,7 @@ def generate_brainrot_blueprint(
 ) -> StoryBlueprint:
     """Generate a chaotic viral Brainrot Short blueprint using Gemini or curated brainrot templates."""
     gemini_key = api_key or os.getenv("GEMINI_API_KEY")
-    prompt_topic = topic or "CaseOh vs Skibidi Toilet Rizzler showdown in Ohio"
+    prompt_topic = topic or "Snackzilla vs Skibidi Toilet Rizzler showdown in Ohio"
 
     prompt = f"{BRAINROT_SYSTEM_PROMPT}\n\nTOPIC TO DIRECT:\nTopic: {prompt_topic}\n\n{BRAINROT_JSON_SCHEMA}"
 
