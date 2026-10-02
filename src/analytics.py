@@ -121,10 +121,16 @@ def build_insights(videos: Dict[str, Dict], details: Dict[str, Dict], history: L
     }
 
 
+def channel_name(youtube) -> str:
+    """Title of the channel the token belongs to, so a wrong-channel token is obvious."""
+    items = youtube.channels().list(part="snippet", mine=True).execute().get("items", [])
+    return items[0]["snippet"]["title"] if items else "(no channel on this token)"
+
+
 def render_markdown(ins: Dict, start: str, end: str) -> str:
     t = ins["totals"]
     has_ctr = any("videoThumbnailImpressionsClickRate" in r for r in ins["videos"])
-    lines = [f"# Channel analytics {start} → {end}", "",
+    lines = [f"# Channel analytics: {ins.get('channel', '?')} · {start} → {end}", "",
              f"**{t['videos']} videos · {t['views']:,} views · avg {t['avg_view_percentage']}% watched · "
              f"+{t['subscribers_gained']} subscribers**", "",
              "| # | Video | Views | Avg % viewed | Avg duration (s) | Subs | Impr. CTR | Score |",
@@ -141,6 +147,7 @@ def render_markdown(ins: Dict, start: str, end: str) -> str:
     lines += ["", "## Fed back into tomorrow's scripts",
               "**Top hooks (imitate):** " + ("; ".join(ins["top_hooks"]) or "not enough data yet (need 5+ videos with 20+ views)"),
               "", "**Topics dropped (bottom 20%):** " + ("; ".join(ins["avoid_topics"]) or "none yet"), "",
+              "_YouTube Analytics lags 1-2 days: videos uploaded in the last ~48h may not appear yet._", "",
               "_Not available from the YouTube API: Shorts swiped-away rate, views by hour of day."
               + ("" if has_ctr else " Impressions/CTR were not returned for this channel.") + "_"]
     return "\n".join(lines) + "\n"
@@ -163,6 +170,7 @@ def main() -> None:
 
     videos = per_video_metrics(analytics, start.isoformat(), end.isoformat())
     ins = build_insights(videos, video_details(youtube, list(videos)), load_history(args.history))
+    ins["channel"] = channel_name(youtube)
     report = render_markdown(ins, start.isoformat(), end.isoformat())
 
     args.out.mkdir(parents=True, exist_ok=True)

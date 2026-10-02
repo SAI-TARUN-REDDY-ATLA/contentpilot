@@ -64,6 +64,14 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual((ins["top_hooks"], ins["avoid_topics"]), ([], []))
         self.assertEqual(prompt_addendum(ins), "")
 
+    def test_channel_name(self):
+        from src.analytics import channel_name
+        yt = mock.Mock()
+        yt.channels.return_value.list.return_value.execute.return_value = {"items": [{"snippet": {"title": "Thousand Sunny"}}]}
+        self.assertEqual(channel_name(yt), "Thousand Sunny")
+        yt.channels.return_value.list.return_value.execute.return_value = {"items": []}
+        self.assertIn("no channel", channel_name(yt))
+
     def test_score_prefers_retention_at_same_reach(self):
         self.assertGreater(score({"views": 100, "averageViewPercentage": 90}),
                            score({"views": 100, "averageViewPercentage": 40}))
