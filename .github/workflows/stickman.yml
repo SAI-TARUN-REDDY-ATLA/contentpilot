@@ -1,0 +1,115 @@
+name: ContentPilot Stickman Video Factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic to explain (blank = built-in topic list)"
+        required: false
+        default: ""
+      batch_count:
+        description: "Number of stickman videos (ignored when a topic is given)"
+        required: true
+        default: "1"
+        type: choice
+        options: ["1", "2", "3", "4", "5"]
+      style:
+        description: "light = black figure on white, dark = white figure on black"
+        required: true
+        default: "light"
+        type: choice
+        options: [light, dark]
+      upload:
+        description: "Upload to YouTube after rendering"
+        required: true
+        default: false
+        type: boolean
+      privacy_status:
+        description: "YouTube visibility (when uploading)"
+        required: true
+        default: "private"
+        type: choice
+        options: [private, unlisted, public]
+
+permissions:
+  contents: read
+
+jobs:
+  produce-stickman-batch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Test Suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate Stickman Videos
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TOPIC: ${{ inputs.topic }}
+          COUNT: ${{ inputs.batch_count }}
+          STYLE: ${{ inputs.style }}
+        run: |
+          if [ -n "$TOPIC" ]; then
+            python -m src.stickman_pipeline --topic "$TOPIC" --style "$STYLE" --output output/stickman
+          else
+            python -m src.stickman_pipeline --batch "$COUNT" --style "$STYLE" --output output/stickman
+          fi
+
+      - name: Save Batch Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: stickman-batch-${{ github.run_number }}
+          path: |
+            output/stickman/*.mp4
+            output/stickman/*.json
+          retention-days: 7
+
+  publish-to-youtube:
+    needs: produce-stickman-batch
+    if: inputs.upload
+    runs-on: ubuntu-latest
+    environment: youtube-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: stickman-batch-${{ github.run_number }}
+          path: output/stickman
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Upload Videos to YouTube
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          PRIVACY: ${{ inputs.privacy_status }}
+        run: |
+          for mp4 in output/stickman/*.mp4; do
+            json="${mp4%.mp4}.json"
+            [ -f "$json" ] || continue
+            echo "Uploading: $mp4"
+            python -m src.youtube_upload --video "$mp4" --input "$json" --privacy "$PRIVACY"
+          done
