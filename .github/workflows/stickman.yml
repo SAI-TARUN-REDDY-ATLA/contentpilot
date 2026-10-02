@@ -125,6 +125,8 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           PRIVACY: ${{ inputs.privacy_status || 'public' }}
         run: |
           shopt -s nullglob
@@ -149,6 +151,17 @@ jobs:
               video_id="${out##*youtu.be/}"
               python -m src.quality_gate record --video "$mp4" --input "$json" --video-id "$video_id"
               uploaded=$((uploaded+1))
+              if [ -n "$IG_ACCESS_TOKEN" ]; then
+                if ig=$(python -m src.instagram_upload --video "$mp4" --input "$json" 2>&1); then
+                  echo "$ig"
+                  echo "| $(basename "$mp4") | Instagram | ✅ ${ig##*: } |" >> "$GITHUB_STEP_SUMMARY"
+                else
+                  echo "::warning::Instagram upload failed for $mp4: $ig"
+                  echo "| $(basename "$mp4") | Instagram | ⚠️ ${ig//$'\n'/; } |" >> "$GITHUB_STEP_SUMMARY"
+                fi
+              else
+                echo "Instagram skipped: IG_ACCESS_TOKEN is not configured."
+              fi
             else
               echo "::error::Upload failed for $mp4: $out"
               failed=$((failed+1))
