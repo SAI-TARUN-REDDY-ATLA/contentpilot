@@ -79,6 +79,8 @@ class StickmanBlueprint:
     def manifest(self) -> Dict[str, Any]:
         """Shape read by src.youtube_upload (same as the brainrot manifest)."""
         return {
+            "script": self.full_script,  # read by the quality gate (duplicate + length checks)
+            "source": "fallback" if self.id == FALLBACK_STORY["id"] else "gemini",
             "title": self.youtube.title,
             "description": self.youtube.description,
             "youtube": self.youtube.to_dict(),
