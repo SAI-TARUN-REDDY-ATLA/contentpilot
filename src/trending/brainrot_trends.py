@@ -16,9 +16,10 @@ class BrainrotTrend:
     source: str
 
 
+# Only general meme/humour subreddits. Post titles are used as video topics on public
+# uploads, so sources known for slurs, politics or harassment are excluded.
 BRAINROT_SUBREDDITS = [
-    "okbuddyretard", "youngpeopleyoutube", "genzedong", "absolutelynotme",
-    "redscarepod", "2american4you", "brainrot"
+    "youngpeopleyoutube", "absolutelynotme", "brainrot"
 ]
 
 CURATED_BRAINROT_TRENDS = [
@@ -88,7 +89,7 @@ def fetch_brainrot_trending(count: int = 5) -> List[BrainrotTrend]:
     """
     trends: List[BrainrotTrend] = []
 
-    # Try Reddit r/okbuddyretard for trending meme topics
+    # Try Reddit meme subreddits for trending topics
     for sub in BRAINROT_SUBREDDITS[:2]:
         url = f"https://www.reddit.com/r/{sub}/top.json?t=day&limit=10"
         headers = {"User-Agent": "Mozilla/5.0 (ContentPilot Brainrot Bot v1.0)"}
