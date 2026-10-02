@@ -106,3 +106,14 @@ class MediaCheckTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UploadsTodayTests(unittest.TestCase):
+    def test_counts_only_today_and_pipeline(self):
+        from src.quality_gate import uploads_today
+        hist = [{"uploaded_at": "2026-10-02T06:01:00+00:00"},                          # untagged = brainrot
+                {"uploaded_at": "2026-10-02T13:01:00+00:00", "pipeline": "brainrot"},
+                {"uploaded_at": "2026-10-02T14:01:00+00:00", "pipeline": "stickman"},
+                {"uploaded_at": "2026-10-01T23:59:00+00:00", "pipeline": "brainrot"}]
+        self.assertEqual(uploads_today(hist, "brainrot", "2026-10-02"), 2)
+        self.assertEqual(uploads_today(hist, "stickman", "2026-10-02"), 1)

@@ -155,20 +155,23 @@ def generate_brainrot_blueprint(
 
     if gemini_key:
         models = ["gemini-3.5-flash", "gemini-3.8-flash"]
+        from src.director.gemini_retry import with_retries
+
+        def call(m: str) -> Dict[str, Any]:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={gemini_key}"
+            req_data = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.9, "responseMimeType": "application/json"}
+            }
+            req = urllib.request.Request(url, data=json.dumps(req_data).encode("utf-8"), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+            text = result["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip()))
+
         for m in models:
             try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={gemini_key}"
-                req_data = {
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.9, "responseMimeType": "application/json"}
-                }
-                req = urllib.request.Request(url, data=json.dumps(req_data).encode("utf-8"), headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=30) as resp:
-                    result = json.loads(resp.read().decode("utf-8"))
-                    text = result["candidates"][0]["content"]["parts"][0]["text"]
-                    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
-                    data = json.loads(cleaned)
-                    return _dict_to_blueprint(data)
+                return _dict_to_blueprint(with_retries(lambda: call(m), label=f"brainrot_engine/{m}"))
             except Exception as e:
                 print(f"[brainrot_engine] Gemini ({m}) error: {e}, attempting fallback...")
 

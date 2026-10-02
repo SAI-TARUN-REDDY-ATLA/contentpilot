@@ -81,6 +81,7 @@ class StickmanBlueprint:
         return {
             "script": self.full_script,  # read by the quality gate (duplicate + length checks)
             "source": "fallback" if self.id == FALLBACK_STORY["id"] else "gemini",
+            "pipeline": "stickman",
             "title": self.youtube.title,
             "description": self.youtube.description,
             "youtube": self.youtube.to_dict(),
@@ -193,7 +194,9 @@ def generate_stickman_blueprint(
         models = [m for m in os.getenv("GEMINI_MODELS", "").split(",") if m] or DEFAULT_MODELS
         for model in models:
             try:
-                return blueprint_from_dict(_call_gemini(prompt, key, model), style)
+                from src.director.gemini_retry import with_retries
+                data = with_retries(lambda: _call_gemini(prompt, key, model), label=f"stickman_engine/{model}")
+                return blueprint_from_dict(data, style)
             except Exception as e:  # network, quota, bad JSON: try the next model
                 print(f"[stickman_engine] Gemini ({model}) error: {e}")
     if topic:
