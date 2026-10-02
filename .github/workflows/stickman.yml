@@ -7,6 +7,7 @@ on:
         description: "Topic to explain (blank = built-in topic list)"
         required: false
         default: ""
+        type: string
       batch_count:
         description: "Number of stickman videos (ignored when a topic is given)"
         required: true
@@ -78,11 +79,12 @@ jobs:
           path: |
             output/stickman/*.mp4
             output/stickman/*.json
+          if-no-files-found: error
           retention-days: 7
 
   publish-to-youtube:
     needs: produce-stickman-batch
-    if: inputs.upload
+    if: ${{ inputs.upload == true }}
     runs-on: ubuntu-latest
     environment: youtube-production
     steps:
