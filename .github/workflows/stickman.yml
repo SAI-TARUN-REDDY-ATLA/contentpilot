@@ -1,6 +1,17 @@
 name: ContentPilot Stickman Video Factory
 
 on:
+  schedule:
+    # Eight stickman slots daily, in Asia/Calcutta (UTC+05:30):
+    # 06:00, 08:00, 10:00, 12:00, 14:00, 16:00, 18:00, 20:00 IST.
+    - cron: "30 0 * * *"
+    - cron: "30 2 * * *"
+    - cron: "30 4 * * *"
+    - cron: "30 6 * * *"
+    - cron: "30 8 * * *"
+    - cron: "30 10 * * *"
+    - cron: "30 12 * * *"
+    - cron: "30 14 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -28,7 +39,7 @@ on:
       privacy_status:
         description: "YouTube visibility (when uploading)"
         required: true
-        default: "private"
+        default: "public"
         type: choice
         options: [private, unlisted, public]
 
@@ -63,8 +74,8 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TOPIC: ${{ inputs.topic }}
-          COUNT: ${{ inputs.batch_count }}
-          STYLE: ${{ inputs.style }}
+          COUNT: ${{ inputs.batch_count || '1' }}
+          STYLE: ${{ inputs.style || 'dark' }}
         run: |
           if [ -n "$TOPIC" ]; then
             python -m src.stickman_pipeline --topic "$TOPIC" --style "$STYLE" --output output/stickman
@@ -84,7 +95,7 @@ jobs:
 
   publish-to-youtube:
     needs: produce-stickman-batch
-    if: ${{ inputs.upload == true }}
+    if: ${{ github.event_name == 'schedule' || inputs.upload == true }}
     runs-on: ubuntu-latest
     environment: youtube-production
     steps:
@@ -102,16 +113,53 @@ jobs:
       - name: Install Dependencies
         run: python -m pip install -r requirements.txt
 
+      - name: Restore Upload History
+        uses: actions/cache/restore@v4
+        with:
+          path: .upload-history
+          key: upload-history-${{ github.run_id }}
+          restore-keys: upload-history-
+
       - name: Upload Videos to YouTube
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          PRIVACY: ${{ inputs.privacy_status }}
+          PRIVACY: ${{ inputs.privacy_status || 'public' }}
         run: |
+          shopt -s nullglob
+          uploaded=0
+          gated=0
+          failed=0
           for mp4 in output/stickman/*.mp4; do
             json="${mp4%.mp4}.json"
-            [ -f "$json" ] || continue
+            if [ ! -f "$json" ]; then
+              echo "::error::Missing manifest for $mp4"
+              failed=$((failed+1))
+              continue
+            fi
+            if ! gate=$(python -m src.quality_gate check --video "$mp4" --input "$json" 2>&1); then
+              echo "::error::$gate"
+              gated=$((gated+1))
+              continue
+            fi
             echo "Uploading: $mp4"
-            python -m src.youtube_upload --video "$mp4" --input "$json" --privacy "$PRIVACY"
+            if out=$(python -m src.youtube_upload --video "$mp4" --input "$json" --privacy "$PRIVACY" 2>&1); then
+              echo "$out"
+              video_id="${out##*youtu.be/}"
+              python -m src.quality_gate record --video "$mp4" --input "$json" --video-id "$video_id"
+              uploaded=$((uploaded+1))
+            else
+              echo "::error::Upload failed for $mp4: $out"
+              failed=$((failed+1))
+            fi
           done
+          echo "Uploaded: $uploaded; quality-gated: $gated; failed: $failed"
+          [ "$uploaded" -gt 0 ] && [ "$gated" -eq 0 ] && [ "$failed" -eq 0 ]
+
+      - name: Save Upload History
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .upload-history
+          key: upload-history-${{ github.run_id }}
