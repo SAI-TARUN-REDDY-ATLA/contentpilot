@@ -34,7 +34,7 @@ on:
       upload:
         description: "Upload to YouTube after rendering"
         required: true
-        default: false
+        default: true
         type: boolean
       privacy_status:
         description: "YouTube visibility (when uploading)"
