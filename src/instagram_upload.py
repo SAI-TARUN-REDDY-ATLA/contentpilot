@@ -3,9 +3,14 @@
     python -m src.instagram_upload --video V.mp4 --input V.json            # upload
     python -m src.instagram_upload --video V.mp4 --input V.json --dry-run  # show caption only
 
-Needs IG_USER_ID and IG_ACCESS_TOKEN (see docs/instagram-setup.md). The video is sent
-with the resumable upload API, so it needs no public URL; pass --video-url to use a
-hosted file instead. Flow: create REELS container -> upload -> poll status -> publish.
+Uses "Instagram API with Instagram Login": an Instagram User token on graph.instagram.com
+(see docs/instagram-setup.md). IG_ACCESS_TOKEN is required; IG_USER_ID is optional (looked
+up from /me when absent). Set IG_GRAPH_HOST=https://graph.facebook.com for a Facebook-Page token.
+The video is sent with the resumable upload API, so it needs no public URL; pass
+--video-url to use a hosted file instead. Flow: REELS container -> upload -> poll -> publish.
+
+    python -m src.instagram_upload --whoami         # check the token: prints account id + username
+    python -m src.instagram_upload --refresh-token  # prints a new 60-day token (old one must be >24h old)
 """
 
 import argparse
@@ -18,7 +23,7 @@ from pathlib import Path
 from typing import Callable, Dict, Optional
 
 API_VERSION = os.environ.get("IG_API_VERSION", "v23.0")
-GRAPH = os.environ.get("IG_GRAPH_HOST", "https://graph.facebook.com")
+GRAPH = os.environ.get("IG_GRAPH_HOST", "https://graph.instagram.com")
 RUPLOAD = "https://rupload.facebook.com/ig-api-upload"
 MAX_CAPTION, MAX_HASHTAGS = 2200, 30
 POLL_SECONDS, POLL_LIMIT = 10, 60  # up to 10 minutes of processing
@@ -49,12 +54,13 @@ def build_caption(manifest: Dict) -> str:
 
 class InstagramClient:
     def __init__(self, user_id: str, token: str, session=None, sleep: Callable[[float], None] = time.sleep):
-        if not user_id or not token:
-            raise InstagramError("IG_USER_ID and IG_ACCESS_TOKEN must be set")
+        if not token:
+            raise InstagramError("IG_ACCESS_TOKEN must be set")
         import requests
-        self.user_id, self.token = user_id, token
+        self.token = token
         self.http = session or requests.Session()
         self.sleep = sleep
+        self.user_id = user_id or self.whoami()["user_id"]
 
     def _url(self, path: str) -> str:
         return f"{GRAPH}/{API_VERSION}/{path}"
@@ -68,6 +74,14 @@ class InstagramClient:
             err = data.get("error", {})
             raise InstagramError(f"Graph API {resp.status_code}: {err.get('message') or resp.text[:300]}")
         return data
+
+    def whoami(self) -> Dict:
+        """The professional account behind the token: {'user_id', 'username'}."""
+        data = self._json(self.http.get(self._url("me"), params={"fields": "user_id,username",
+                                                                 "access_token": self.token}, timeout=30))
+        if not data.get("user_id"):
+            raise InstagramError("token has no Instagram professional account (user_id missing)")
+        return {"user_id": str(data["user_id"]), "username": data.get("username", "")}
 
     def quota_left(self) -> int:
         data = self._json(self.http.get(self._url(f"{self.user_id}/content_publishing_limit"),
@@ -128,13 +142,41 @@ class InstagramClient:
         return self.publish(container["id"])
 
 
+def refresh_token(token: str, session=None) -> Dict:
+    """Exchange a long-lived Instagram User token (>24h old, unexpired) for a fresh 60-day one."""
+    import requests
+    http = session or requests
+    resp = http.get(f"{GRAPH}/refresh_access_token",
+                    params={"grant_type": "ig_refresh_token", "access_token": token}, timeout=30)
+    data = resp.json() if resp.content else {}
+    if resp.status_code >= 400 or "access_token" not in data:
+        raise InstagramError(f"token refresh failed ({resp.status_code}): {(data.get('error') or {}).get('message', resp.text[:200])}")
+    return data
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Publish a video to Instagram Reels")
-    parser.add_argument("--video", type=Path, required=True)
-    parser.add_argument("--input", type=Path, required=True, help="upload manifest JSON")
+    parser.add_argument("--video", type=Path)
+    parser.add_argument("--input", type=Path, help="upload manifest JSON")
+    parser.add_argument("--whoami", action="store_true", help="print the account the token belongs to")
+    parser.add_argument("--refresh-token", action="store_true", help="print a refreshed 60-day token")
     parser.add_argument("--video-url", help="public HTTPS URL of the MP4 instead of uploading the file")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    token = os.environ.get("IG_ACCESS_TOKEN", "")
+    try:
+        if args.refresh_token:
+            new = refresh_token(token)
+            print(f"Refreshed; expires in {int(new.get('expires_in', 0)) // 86400} days", file=sys.stderr)
+            print(new["access_token"])  # stdout only, so it can be piped into `gh secret set`
+            return
+        if args.whoami:
+            print(json.dumps(InstagramClient(os.environ.get("IG_USER_ID", ""), token).whoami()))
+            return
+    except InstagramError as error:
+        raise SystemExit(f"Instagram: {error}")
+    if not args.video or not args.input:
+        parser.error("--video and --input are required to publish")
     caption = build_caption(json.loads(args.input.read_text(encoding="utf-8")))
     if args.dry_run:
         print(caption)
@@ -142,7 +184,7 @@ def main() -> None:
     if not args.video.is_file() and not args.video_url:
         raise SystemExit(f"video not found: {args.video}")
     try:
-        client = InstagramClient(os.environ.get("IG_USER_ID", ""), os.environ.get("IG_ACCESS_TOKEN", ""))
+        client = InstagramClient(os.environ.get("IG_USER_ID", ""), token)
         media_id = client.post_reel(args.video, caption, args.video_url)
     except InstagramError as error:
         print(f"Instagram upload failed: {error}", file=sys.stderr)
