@@ -56,6 +56,9 @@ class TestStickmanDirector(unittest.TestCase):
         meta = youtube_metadata(bp.manifest(), "private", made_for_kids=False)
         self.assertEqual(meta["status"]["privacyStatus"], "private")
         self.assertLessEqual(len(meta["snippet"]["title"]), 100)
+        m = bp.manifest()
+        self.assertEqual(m["source"], "fallback")
+        self.assertGreaterEqual(len(m["script"].split()), 40)
 
 
 class TestStickmanAnimator(unittest.TestCase):
