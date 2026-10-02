@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 SCOPE = "https://www.googleapis.com/auth/youtube.upload"
@@ -72,6 +73,50 @@ def upload(video: Path, metadata: dict) -> str:
     return video_id
 
 
+RETRYABLE_STATUS = {500, 502, 503, 504}
+
+
+def _is_retryable(error: Exception) -> bool:
+    """Transient network/server errors only. Quota, auth and bad-request errors are final."""
+    status = getattr(getattr(error, "resp", None), "status", None)
+    if status is not None:
+        return int(status) in RETRYABLE_STATUS
+    if isinstance(error, (FileNotFoundError, PermissionError)):
+        return False
+    return isinstance(error, (ConnectionError, TimeoutError, OSError))
+
+
+def upload_with_retry(video: Path, metadata: dict, attempts: int = 3, base_delay: float = 10.0,
+                      _upload=None, _sleep=time.sleep) -> str:
+    """Retry only when the API raised before returning a video id, so a success is never re-sent."""
+    _upload = _upload or upload
+    for attempt in range(1, attempts + 1):
+        try:
+            return _upload(video, metadata)
+        except Exception as error:
+            if attempt == attempts or not _is_retryable(error):
+                raise
+            delay = base_delay * 2 ** (attempt - 1)
+            print(f"Upload attempt {attempt} failed ({error}); retrying in {delay:.0f}s", file=sys.stderr)
+            _sleep(delay)
+    raise RuntimeError("unreachable")
+
+
+def write_job_summary(video: Path, title: str, video_id: str = "", error: str = "") -> None:
+    """Append one row to the GitHub Actions job summary (no-op outside Actions)."""
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary:
+        return
+    path = Path(summary)
+    new = not path.exists() or path.stat().st_size == 0
+    with path.open("a", encoding="utf-8") as fh:
+        if new:
+            fh.write("| Video | Title | Result |\n|---|---|---|\n")
+        title = title.replace("|", "/")
+        result = f"✅ [{video_id}](https://youtu.be/{video_id})" if video_id else f"❌ {error.replace('|', '/')[:200]}"
+        fh.write(f"| {video.name} | {title} | {result} |\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Upload a ContentPilot video to YouTube")
     parser.add_argument("--video", type=Path, required=True)
@@ -85,11 +130,14 @@ def main() -> None:
     if args.dry_run:
         print(json.dumps(metadata, indent=2))
         return
+    title = metadata["snippet"]["title"]
     try:
-        video_id = upload(args.video, metadata)
+        video_id = upload_with_retry(args.video, metadata)
     except Exception as error:
+        write_job_summary(args.video, title, error=str(error))
         print(f"YouTube upload failed: {error}", file=sys.stderr)
         raise SystemExit(1)
+    write_job_summary(args.video, title, video_id=video_id)
     print(f"Uploaded YouTube video: https://youtu.be/{video_id}")
 
 
