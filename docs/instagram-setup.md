@@ -48,13 +48,17 @@ The token from step 3 dies in about an hour. Pick **one** option:
 1. Open <https://developers.facebook.com/tools/debug/accesstoken>, paste the token from step 3 → **Debug** → **Extend Access Token** at the bottom.
 2. Copy the new long token. This is your **IG_ACCESS_TOKEN**. Put a calendar reminder for 55 days from now.
 
-## Step 5: Save the secrets in GitHub
-1. GitHub → `contentpilot` repo → **Settings → Environments → youtube-production**.
-2. **Add environment secret**, twice:
-   - `IG_USER_ID` = the number from step 3;
-   - `IG_ACCESS_TOKEN` = the token from step 4.
+## Step 5: Save the two values as GitHub secrets
+Don't paste the token into chat, an issue or a file. Store it straight into GitHub.
 
-Never paste the token into chat, an issue or a file in the repo.
+**Easiest (Terminal on your Mac):** run each command, paste the value when it asks (nothing shows on screen), and press Enter:
+```bash
+gh secret set IG_USER_ID      --env youtube-production -R SAI-TARUN-REDDY-ATLA/contentpilot
+gh secret set IG_ACCESS_TOKEN --env youtube-production -R SAI-TARUN-REDDY-ATLA/contentpilot
+```
+**Or in the browser:** GitHub → `contentpilot` → **Settings → Environments → youtube-production** → **Add environment secret** → add `IG_USER_ID`, then `IG_ACCESS_TOKEN`.
+
+Then tell god (Michael) **"IG secrets set"**. Only the fact that they are set; never the values. He'll confirm with `gh secret list --env youtube-production`.
 
 ## Step 6: Check it
 - The next scheduled run posts each published video to Instagram too.
