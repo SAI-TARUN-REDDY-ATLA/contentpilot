@@ -1,0 +1,42 @@
+name: Instagram Token Refresh
+
+# Instagram User tokens last 60 days. Refreshing weekly keeps IG_ACCESS_TOKEN alive.
+# Needs secret IG_SECRETS_PAT: a fine-grained GitHub token for this repo with
+# "Secrets: Read and write" and "Environments: Read and write" (the built-in GITHUB_TOKEN
+# cannot write secrets). Without it the job only warns.
+on:
+  schedule:
+    - cron: "0 3 * * 1"   # Mondays 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment: youtube-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: python -m pip install requests
+
+      - name: Refresh And Store Token
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.IG_SECRETS_PAT }}
+        run: |
+          if [ -z "$IG_ACCESS_TOKEN" ]; then echo "No IG_ACCESS_TOKEN yet; nothing to refresh."; exit 0; fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::IG_SECRETS_PAT is not set, so the Instagram token cannot be refreshed automatically. Renew it by hand before 60 days (docs/instagram-setup.md)."
+            exit 0
+          fi
+          NEW=$(python -m src.instagram_upload --refresh-token)
+          echo "::add-mask::$NEW"
+          gh secret set IG_ACCESS_TOKEN --env youtube-production --repo "${{ github.repository }}" --body "$NEW"
+          echo "Instagram token refreshed (valid 60 more days)." >> "$GITHUB_STEP_SUMMARY"

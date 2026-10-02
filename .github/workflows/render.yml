@@ -186,7 +186,7 @@ jobs:
               python -m src.quality_gate record --video "$mp4" --input "$json" --video-id "$vid"
               uploaded=$((uploaded+1))
               # Cross-post to Instagram Reels; skipped until the IG secrets exist. Never fails the YouTube slot.
-              if [ -n "$IG_USER_ID" ] && [ -n "$IG_ACCESS_TOKEN" ]; then
+              if [ -n "$IG_ACCESS_TOKEN" ]; then
                 if ig=$(python -m src.instagram_upload --video "$mp4" --input "$json" 2>&1); then
                   echo "$ig"; ig_ok=$((ig_ok+1))
                   echo "| $(basename "$mp4") | Instagram | ✅ ${ig##*: } |" >> "$GITHUB_STEP_SUMMARY"

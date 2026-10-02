@@ -22,6 +22,10 @@ class FakeGraph:
 
     def get(self, url, params=None, timeout=None):
         self.calls.append(("GET", url, params))
+        if url.endswith("/me"):
+            return resp(body={"user_id": "1784001", "username": "thousandsunny"})
+        if url.endswith("refresh_access_token"):
+            return resp(body={"access_token": "NEW", "token_type": "bearer", "expires_in": 5184000})
         if url.endswith("content_publishing_limit"):
             return resp(body={"data": [{"quota_usage": self.quota_usage, "config": {"quota_total": 50}}]})
         if params and params.get("fields") == "status_code,status":
@@ -80,7 +84,30 @@ class InstagramTests(unittest.TestCase):
 
     def test_missing_credentials(self):
         with self.assertRaises(InstagramError):
-            InstagramClient("", "", session=FakeGraph())
+            InstagramClient("IG1", "", session=FakeGraph())
+
+    def test_instagram_login_defaults(self):
+        from src import instagram_upload
+        self.assertEqual(instagram_upload.GRAPH, "https://graph.instagram.com")
+        g = FakeGraph()
+        client = InstagramClient("", "TOKEN", session=g, sleep=lambda s: None)  # no IG_USER_ID: looked up
+        self.assertEqual(client.user_id, "1784001")
+        client.post_reel(self.video, "cap")
+        self.assertTrue(any(c[1].endswith("/1784001/media_publish") for c in g.calls))
+        self.assertTrue(all(c[1].startswith(("https://graph.instagram.com/", "https://rupload")) for c in g.calls))
+
+    def test_refresh_token(self):
+        from src.instagram_upload import refresh_token
+        g = FakeGraph()
+        g.get = mock.Mock(return_value=resp(body={"access_token": "NEW", "expires_in": 5184000}))
+        g.get.return_value.content = b"x"
+        self.assertEqual(refresh_token("OLD", session=g)["access_token"], "NEW")
+        _, kwargs = g.get.call_args
+        self.assertEqual(kwargs["params"]["grant_type"], "ig_refresh_token")
+        bad = mock.Mock(get=mock.Mock(return_value=resp(400, {"error": {"message": "expired"}})))
+        bad.get.return_value.content = b"x"
+        with self.assertRaisesRegex(InstagramError, "expired"):
+            refresh_token("OLD", session=bad)
 
     def test_caption(self):
         tags = " ".join(f"#t{i}" for i in range(40))
