@@ -149,7 +149,9 @@ def generate_brainrot_blueprint(
     gemini_key = api_key or os.getenv("GEMINI_API_KEY")
     prompt_topic = topic or "Snackzilla vs Skibidi Toilet Rizzler showdown in Ohio"
 
-    prompt = f"{BRAINROT_SYSTEM_PROMPT}\n\nTOPIC TO DIRECT:\nTopic: {prompt_topic}\n\n{BRAINROT_JSON_SCHEMA}"
+    from src.insights import prompt_addendum
+    prompt = (f"{BRAINROT_SYSTEM_PROMPT}{prompt_addendum()}\n\nTOPIC TO DIRECT:\nTopic: {prompt_topic}"
+              f"\n\n{BRAINROT_JSON_SCHEMA}")
 
     if gemini_key:
         models = ["gemini-3.5-flash", "gemini-3.8-flash"]
