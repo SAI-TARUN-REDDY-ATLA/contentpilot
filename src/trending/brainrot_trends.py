@@ -10,7 +10,7 @@ import random
 @dataclass
 class BrainrotTrend:
     title: str
-    meme_characters: List[str]  # e.g. ["CaseOh", "Skibidi"]
+    meme_characters: List[str]  # e.g. ["Snackzilla", "Skibidi"]
     hook: str
     context: str
     source: str
@@ -23,17 +23,17 @@ BRAINROT_SUBREDDITS = [
 
 CURATED_BRAINROT_TRENDS = [
     BrainrotTrend(
-        title="CaseOh's Midnight Fridge Raid Gone Wrong",
-        meme_characters=["CaseOh", "Skibidi Toilet"],
-        hook="CaseOh opened his fridge at 3AM and found the entire Skibidi army waiting inside.",
-        context="CaseOh is a popular streamer known for his size and appetite. Skibidi Toilet is a YouTube series villain.",
+        title="Snackzilla's Midnight Fridge Raid Gone Wrong",
+        meme_characters=["Snackzilla", "Skibidi Toilet"],
+        hook="Snackzilla opened his fridge at 3AM and found the entire Skibidi army waiting inside.",
+        context="Snackzilla = original bottomless-appetite snack monster. Skibidi Toilet is a YouTube series villain.",
         source="curated"
     ),
     BrainrotTrend(
-        title="GigaChad Sigma Lore vs Baby Gronk",
-        meme_characters=["GigaChad", "Baby Gronk", "Livvy Dunne"],
-        hook="GigaChad hit Baby Gronk with a level ten sigma stare and Baby Gronk immediately started mewing.",
-        context="GigaChad = ultimate alpha male meme. Baby Gronk = kid athlete who got rizzed by Livvy Dunne.",
+        title="the Sigma Final Boss Sigma Lore vs Captain Rizz",
+        meme_characters=["the Sigma Final Boss", "Captain Rizz", "the Mewing Queen"],
+        hook="the Sigma Final Boss hit Captain Rizz with a level ten sigma stare and Captain Rizz immediately started mewing.",
+        context="Original characters: the Sigma Final Boss (ultimate alpha meme), Captain Rizz (overconfident rookie), the Mewing Queen (jawline champion).",
         source="curated"
     ),
     BrainrotTrend(
@@ -44,23 +44,23 @@ CURATED_BRAINROT_TRENDS = [
         source="curated"
     ),
     BrainrotTrend(
-        title="Skibidi Toilet Fanum Tax Raid on Kai Cenat",
-        meme_characters=["Skibidi Toilet", "Kai Cenat", "Fanum"],
-        hook="Skibidi Toilet tried to fanum tax Kai Cenat's entire streaming setup but got mogged instantly.",
-        context="Fanum Tax = stealing food. Kai Cenat = top Twitch streamer. Mogged = defeated by looks.",
+        title="Skibidi Toilet Fanum Tax Raid on the Streamer King",
+        meme_characters=["Skibidi Toilet", "the Streamer King", "Fanum"],
+        hook="Skibidi Toilet tried to fanum tax a streamer's entire streaming setup but got mogged instantly.",
+        context="Fanum Tax = stealing food. The Streamer King = original fictional streamer. Mogged = defeated by looks.",
         source="curated"
     ),
     BrainrotTrend(
         title="Mewing vs Looksmaxxing Ohio Tournament",
-        meme_characters=["Ohio Sigma", "Mewing King", "GigaChad"],
-        hook="The Ohio mewing tournament went completely wrong when GigaChad showed up with a bone-smashing rizz aura.",
+        meme_characters=["Ohio Sigma", "Mewing King", "the Sigma Final Boss"],
+        hook="The Ohio mewing tournament went completely wrong when the Sigma Final Boss showed up with a bone-smashing rizz aura.",
         context="Mewing = jawline exercise trend. Looksmaxxing = maximizing looks. Sigma = lone wolf archetype.",
         source="curated"
     ),
     BrainrotTrend(
-        title="CaseOh Ate the Entire Grimace Shake",
-        meme_characters=["CaseOh", "Grimace", "McDonald's"],
-        hook="CaseOh drank 47 Grimace Shakes in one sitting and unlocked an ability nobody expected.",
+        title="Snackzilla Ate the Entire Grimace Shake",
+        meme_characters=["Snackzilla", "Grimace", "McDonald's"],
+        hook="Snackzilla drank 47 Grimace Shakes in one sitting and unlocked an ability nobody expected.",
         context="Grimace Shake = viral McDonald's purple shake trend with horror content in 2023.",
         source="curated"
     ),
@@ -72,10 +72,10 @@ CURATED_BRAINROT_TRENDS = [
         source="curated"
     ),
     BrainrotTrend(
-        title="Baby Gronk's Ultimate Rizz Arc",
-        meme_characters=["Baby Gronk", "Livvy Dunne", "Kai Cenat"],
-        hook="Baby Gronk just unlocked his final rizz form and even Kai Cenat was speechless.",
-        context="Baby Gronk = 11-year-old kid who went viral claiming to be a football prodigy with maximum rizz.",
+        title="Captain Rizz's Ultimate Rizz Arc",
+        meme_characters=["Captain Rizz", "the Mewing Queen", "the Streamer King"],
+        hook="Captain Rizz just unlocked his final rizz form and even the Streamer King was speechless.",
+        context="Captain Rizz = original fictional rookie who believes he has maximum rizz.",
         source="curated"
     ),
 ]

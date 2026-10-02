@@ -171,8 +171,11 @@ def render_top_scene(narration: str, scene_idx: int, output_path: Path,
 
     # Determine character type from narration
     char_type = "default"
-    for key in ["caseoh", "skibidi", "gigachad", "babygronk", "livvy", "ohio"]:
-        if key in narration.lower():
+    # Narration words -> internal drawing style (styles are drawn shapes, not real people)
+    aliases = {"snackzilla": "caseoh", "skibidi": "skibidi", "sigma final boss": "gigachad",
+               "captain rizz": "babygronk", "mewing queen": "livvy", "ohio": "ohio"}
+    for word, key in aliases.items():
+        if word in narration.lower():
             char_type = key
             break
 

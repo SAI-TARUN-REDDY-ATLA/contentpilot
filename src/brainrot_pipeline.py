@@ -11,7 +11,7 @@ from typing import List
 
 import src.config
 from src.trending.brainrot_trends import fetch_brainrot_trending, BrainrotTrend
-from src.director.brainrot_engine import generate_brainrot_blueprint
+from src.director.brainrot_engine import generate_brainrot_blueprint, FALLBACK_BRAINROT_STORIES
 from src.generators.voice import generate_voiceover
 from src.generators.music import generate_soundtrack
 from src.composer.mixer import mix_voice_and_music
@@ -27,7 +27,7 @@ BRAINROT_DESCRIPTION_TEMPLATE = """{hook}
 👉 LIKE if you laughed! SUBSCRIBE for daily brainrot 💀
 💬 Comment your mewing streak below!
 
-#shorts #{tag1} #{tag2} #brainrot #fyp #viral #sigma #rizz #ohio #memes #skibidi #caseoh #funny #trending"""
+#shorts #{tag1} #{tag2} #brainrot #fyp #viral #sigma #rizz #ohio #memes #skibidi #snackzilla #funny #trending"""
 
 
 def build_youtube_description(blueprint) -> str:
@@ -51,7 +51,10 @@ def run_single_brainrot(trend: BrainrotTrend, output_video: Path, video_num: int
     blueprint.youtube.description = build_youtube_description(blueprint)
     blueprint_path = output_video.with_suffix(".json")
     # Write compat manifest for youtube_upload.py
+    fallback_ids = {s["id"] for s in FALLBACK_BRAINROT_STORIES}
     manifest = {
+        "script": blueprint.full_script,  # read by src.quality_gate
+        "source": "fallback" if blueprint.id in fallback_ids else "gemini",
         "title": blueprint.youtube.title,
         "description": blueprint.youtube.description,
         "youtube": {
