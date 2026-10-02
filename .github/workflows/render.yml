@@ -130,11 +130,13 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           PRIVACY: ${{ github.event.inputs.privacy_status || 'public' }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
         run: |
           # Every video is attempted; the step fails if any upload failed or nothing was rendered.
           shopt -s nullglob
           mkdir -p .upload-history
-          uploaded=0; failed=0; gated=0
+          uploaded=0; failed=0; gated=0; ig_ok=0; ig_failed=0
           for mp4 in output/brainrot/*.mp4; do
             json="${mp4%.mp4}.json"
             [ -f "$json" ] || { echo "::error::No manifest for $mp4"; failed=$((failed+1)); continue; }
@@ -149,12 +151,22 @@ jobs:
               vid="${out##*youtu.be/}"
               python -m src.quality_gate record --video "$mp4" --input "$json" --video-id "$vid"
               uploaded=$((uploaded+1))
+              # Cross-post to Instagram Reels; skipped until the IG secrets exist. Never fails the YouTube slot.
+              if [ -n "$IG_USER_ID" ] && [ -n "$IG_ACCESS_TOKEN" ]; then
+                if ig=$(python -m src.instagram_upload --video "$mp4" --input "$json" 2>&1); then
+                  echo "$ig"; ig_ok=$((ig_ok+1))
+                  echo "| $(basename "$mp4") | Instagram | ✅ ${ig##*: } |" >> "$GITHUB_STEP_SUMMARY"
+                else
+                  echo "::warning::$ig"; ig_failed=$((ig_failed+1))
+                  echo "| $(basename "$mp4") | Instagram | ⚠️ ${ig//$'\n'/; } |" >> "$GITHUB_STEP_SUMMARY"
+                fi
+              fi
             else
               echo "::error::Upload failed for $mp4"; failed=$((failed+1))
             fi
           done
           echo "Uploaded: $uploaded, blocked by gate: $gated, failed: $failed"
-          echo "**Uploaded: $uploaded · Blocked by gate: $gated · Failed: $failed**" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Uploaded: $uploaded · Blocked by gate: $gated · Failed: $failed · Instagram: $ig_ok ok, $ig_failed failed**" >> "$GITHUB_STEP_SUMMARY"
           [ "$uploaded" -gt 0 ] && [ "$failed" -eq 0 ] && [ "$gated" -eq 0 ]
 
       - name: Save Upload History
