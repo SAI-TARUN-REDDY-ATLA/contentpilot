@@ -101,9 +101,10 @@ def text_checks(manifest: Dict, history: List[Dict], blocklist: List[str]) -> Li
 
 
 def check(video: Path, manifest: Dict, history: List[Dict], blocklist: List[str]) -> List[str]:
-    problems = []
+    # Policy (real people / likeness) first: public uploads make it the strike risk.
+    problems = sorted(text_checks(manifest, history, blocklist), key=lambda p: not p.startswith("policy"))
     if not video.is_file():
-        return [f"video file missing: {video}"]
+        return problems + [f"video file missing: {video}"]
     info = probe(video)
     if not MIN_SECONDS <= info["duration"] <= MAX_SECONDS:
         problems.append(f"duration {info['duration']:.1f}s not in {MIN_SECONDS:.0f}-{MAX_SECONDS:.0f}s")
@@ -115,7 +116,7 @@ def check(video: Path, manifest: Dict, history: List[Dict], blocklist: List[str]
         lufs = integrated_loudness(video)
         if lufs is None or lufs < MIN_LUFS:
             problems.append(f"audio too quiet/silent ({lufs} LUFS, need >= {MIN_LUFS})")
-    return problems + text_checks(manifest, history, blocklist)
+    return problems
 
 
 def record(history_path: Path, manifest: Dict, video: Path, video_id: str) -> None:

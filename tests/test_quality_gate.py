@@ -94,6 +94,8 @@ class MediaCheckTests(unittest.TestCase):
             self.assertTrue(any("resolution" in p for p in check(wide, manifest(), [], [])))
             self.assertTrue(any("no audio" in p for p in check(silent, manifest(), [], [])))
             self.assertEqual(check(Path(tmp) / "missing.mp4", manifest(), [], []), [f"video file missing: {Path(tmp) / 'missing.mp4'}"])
+            bad = manifest(script=SCRIPT + " starring caseoh")
+            self.assertTrue(check(short, bad, [], ["caseoh"])[0].startswith("policy"))
 
     def test_near_silent_audio_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
