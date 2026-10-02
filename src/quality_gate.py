@@ -128,20 +128,35 @@ def record(history_path: Path, manifest: Dict, video: Path, video_id: str) -> No
         "title_hash": content_hash(title), "script_hash": content_hash(str(manifest.get("script") or "")),
         "source": manifest.get("source", "unknown"),
         "topic": manifest.get("topic", ""), "hook": manifest.get("hook", ""),
+        "pipeline": manifest.get("pipeline", ""),
         "uploaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     })
     history_path.parent.mkdir(parents=True, exist_ok=True)
     history_path.write_text(json.dumps(history[-HISTORY_LIMIT:], indent=1), encoding="utf-8")
 
 
+def uploads_today(history: List[Dict], pipeline: str, today: Optional[str] = None) -> int:
+    """Uploads recorded for `pipeline` on this UTC day (untagged older entries count as brainrot)."""
+    today = today or datetime.now(timezone.utc).date().isoformat()
+    return sum(1 for h in history if str(h.get("uploaded_at", "")).startswith(today)
+               and (h.get("pipeline") or "brainrot") == pipeline)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="ContentPilot pre-upload quality gate")
-    parser.add_argument("command", choices=["check", "record"])
-    parser.add_argument("--video", type=Path, required=True)
-    parser.add_argument("--input", type=Path, required=True, help="upload manifest JSON")
+    parser.add_argument("command", choices=["check", "record", "count-today"])
+    parser.add_argument("--pipeline", default="brainrot", help="count-today: which pipeline")
+    parser.add_argument("--day", help="count-today: UTC date YYYY-MM-DD (default today)")
+    parser.add_argument("--video", type=Path)
+    parser.add_argument("--input", type=Path, help="upload manifest JSON")
     parser.add_argument("--history", type=Path, default=Path(".upload-history/history.json"))
     parser.add_argument("--video-id", help="YouTube id (record only)")
     args = parser.parse_args()
+    if args.command == "count-today":
+        print(uploads_today(load_history(args.history), args.pipeline, args.day))
+        return
+    if not args.video or not args.input:
+        parser.error(f"{args.command} needs --video and --input")
     manifest = json.loads(args.input.read_text(encoding="utf-8"))
 
     if args.command == "record":
