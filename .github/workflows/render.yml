@@ -70,8 +70,16 @@ jobs:
       - name: Run Test Suite
         run: python -m unittest discover -s tests -v
 
+      - name: Restore Analytics Insights (top hooks / weak topics)
+        uses: actions/cache/restore@v4
+        with:
+          path: .insights
+          key: insights-${{ github.run_id }}
+          restore-keys: insights-
+
       - name: Generate Brainrot Video
         env:
+          CONTENTPILOT_INSIGHTS: .insights/insights.json
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
         run: |

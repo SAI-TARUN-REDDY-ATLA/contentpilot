@@ -127,6 +127,7 @@ def record(history_path: Path, manifest: Dict, video: Path, video_id: str) -> No
         "video_id": video_id, "file": video.name, "title": title,
         "title_hash": content_hash(title), "script_hash": content_hash(str(manifest.get("script") or "")),
         "source": manifest.get("source", "unknown"),
+        "topic": manifest.get("topic", ""), "hook": manifest.get("hook", ""),
         "uploaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     })
     history_path.parent.mkdir(parents=True, exist_ok=True)

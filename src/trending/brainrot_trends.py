@@ -114,7 +114,8 @@ def fetch_brainrot_trending(count: int = 5) -> List[BrainrotTrend]:
             pass
 
     # Always supplement with curated brainrot trends shuffled daily
-    pool = CURATED_BRAINROT_TRENDS.copy()
+    from src.insights import is_avoided
+    pool = [t for t in CURATED_BRAINROT_TRENDS if not is_avoided(t.title)] or CURATED_BRAINROT_TRENDS.copy()
     random.shuffle(pool)
     for trend in pool:
         if len(trends) >= count:

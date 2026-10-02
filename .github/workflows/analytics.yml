@@ -1,0 +1,59 @@
+name: ContentPilot Daily Analytics
+
+on:
+  schedule:
+    - cron: "30 23 * * *"   # 05:00 IST, before the first video slot (06:00 IST)
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days to analyse"
+        required: true
+        default: "28"
+
+permissions:
+  contents: read
+
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    environment: youtube-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Restore Upload History (topics + hooks per video)
+        uses: actions/cache/restore@v4
+        with:
+          path: .upload-history
+          key: upload-history-${{ github.run_id }}
+          restore-keys: upload-history-
+
+      - name: Pull YouTube Analytics
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          DAYS: ${{ inputs.days || '28' }}
+        run: |
+          python -m src.analytics --days "$DAYS" --out analytics
+          mkdir -p .insights && cp analytics/insights.json .insights/insights.json
+
+      - name: Save Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: analytics-${{ github.run_number }}
+          path: analytics/
+          retention-days: 90
+
+      - name: Save Insights For Tomorrow's Scripts
+        uses: actions/cache/save@v4
+        with:
+          path: .insights
+          key: insights-${{ github.run_id }}

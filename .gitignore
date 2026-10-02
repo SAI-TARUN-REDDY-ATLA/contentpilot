@@ -10,3 +10,5 @@ token*.json
 .venv/
 *.egg-info/
 .upload-history/
+.insights/
+analytics/

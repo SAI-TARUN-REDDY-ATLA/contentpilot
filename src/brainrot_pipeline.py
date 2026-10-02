@@ -55,6 +55,8 @@ def run_single_brainrot(trend: BrainrotTrend, output_video: Path, video_num: int
     manifest = {
         "script": blueprint.full_script,  # read by src.quality_gate
         "source": "fallback" if blueprint.id in fallback_ids else "gemini",
+        "topic": trend.title,  # analytics groups performance by topic
+        "hook": blueprint.hook,
         "title": blueprint.youtube.title,
         "description": blueprint.youtube.description,
         "youtube": {
