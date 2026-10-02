@@ -120,15 +120,39 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          PRIVACY: ${{ github.event.inputs.privacy_status || 'public' }}
         run: |
-          PRIVACY="${{ github.event.inputs.privacy_status || 'public' }}"
+          # Every video is attempted; the step fails if any upload failed or nothing was rendered.
+          shopt -s nullglob
+          uploaded=0; failed=0
           for mp4 in output/brainrot/*.mp4; do
             json="${mp4%.mp4}.json"
-            if [ -f "$json" ]; then
-              echo "Uploading: $mp4"
-              python -m src.youtube_upload \
-                --video "$mp4" \
-                --input "$json" \
-                --privacy "$PRIVACY" || echo "⚠️ Upload failed for $mp4, continuing..."
+            [ -f "$json" ] || { echo "::error::No manifest for $mp4"; failed=$((failed+1)); continue; }
+            echo "Uploading: $mp4"
+            if python -m src.youtube_upload --video "$mp4" --input "$json" --privacy "$PRIVACY"; then
+              uploaded=$((uploaded+1))
+            else
+              echo "::error::Upload failed for $mp4"; failed=$((failed+1))
             fi
           done
+          echo "Uploaded: $uploaded, failed: $failed"
+          echo "**Uploaded: $uploaded · Failed: $failed**" >> "$GITHUB_STEP_SUMMARY"
+          [ "$uploaded" -gt 0 ] && [ "$failed" -eq 0 ]
+
+  report-missed-slot:
+    needs: [produce-brainrot-batch, publish-to-youtube]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open missed-slot issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create missed-slot --color B60205 --description "A scheduled video slot did not publish" --force
+          gh issue create --label missed-slot \
+            --title "Missed slot: $(date -u '+%Y-%m-%d %H:%M UTC')" \
+            --body "Scheduled run ${{ github.run_number }} did not publish every video. Check the job summary for which uploads failed before re-running (a re-run can duplicate videos that did upload): $RUN_URL"
