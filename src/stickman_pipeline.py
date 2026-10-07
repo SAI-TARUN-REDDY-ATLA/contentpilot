@@ -8,6 +8,7 @@ import argparse
 import json
 import re
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
@@ -26,10 +27,34 @@ DEFAULT_TOPICS = [
     "how compound interest quietly makes people rich",
     "why we forget dreams minutes after waking",
 ]
+# These are the UTC hours used by .github/workflows/stickman.yml.  Keeping the
+# slot mapping here means scheduled runs can choose a different topic without
+# changing the workflow or adding state to the upload contract.
+SCHEDULE_UTC_HOURS = (1, 4, 7, 10, 14)
 
 
 def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:40] or "stickman"
+
+
+def default_topics_for_run(count: int, now: Optional[datetime] = None) -> List[str]:
+    """Choose a deterministic, date-rotated topic sequence for a run.
+
+    A scheduled single-video run uses its UTC schedule slot, so the five daily
+    slots select five distinct topics.  Batch/manual runs start at the first
+    topic in that day's rotated sequence and remain deterministic for a given
+    date.
+    """
+    if count <= 0:
+        return []
+    now = now or datetime.now(timezone.utc)
+    day_offset = now.date().toordinal() % len(DEFAULT_TOPICS)
+    ordered = [DEFAULT_TOPICS[(day_offset + i) % len(DEFAULT_TOPICS)]
+               for i in range(len(DEFAULT_TOPICS))]
+    if count == 1 and now.hour in SCHEDULE_UTC_HOURS:
+        start = SCHEDULE_UTC_HOURS.index(now.hour)
+        return [ordered[start]]
+    return [ordered[i % len(ordered)] for i in range(count)]
 
 
 def run_single_stickman(topic: Optional[str], output_video: Path, style: str = "light") -> Path:
@@ -64,7 +89,7 @@ def run_single_stickman(topic: Optional[str], output_video: Path, style: str = "
 
 def run_batch(count: int, output_dir: Path, style: str, topic: Optional[str] = None) -> List[Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
-    topics = [topic] if topic else DEFAULT_TOPICS[:count] if count <= len(DEFAULT_TOPICS) else [None] * count
+    topics = [topic] if topic else default_topics_for_run(count)
     outputs = []
     for i, t in enumerate(topics, 1):
         out = output_dir / f"{i:02d}_{slugify(t or f'stickman_{i}')}.mp4"

@@ -4,6 +4,7 @@ The story structure (five-beat flow and "concrete action, never idle" rule) is a
 from kaomei/stickman-video-director (MIT). See assets/attribution/SOURCES.md.
 """
 
+import copy
 import json
 import os
 import re
@@ -80,7 +81,7 @@ class StickmanBlueprint:
         """Shape read by src.youtube_upload (same as the brainrot manifest)."""
         return {
             "script": self.full_script,  # read by the quality gate (duplicate + length checks)
-            "source": "fallback" if self.id == FALLBACK_STORY["id"] else "gemini",
+            "source": "fallback" if self.id in FALLBACK_STORY_IDS else "gemini",
             "pipeline": "stickman",
             "title": self.youtube.title,
             "description": self.youtube.description,
@@ -135,6 +136,7 @@ Respond ONLY with valid JSON:
 
 FALLBACK_STORY: Dict[str, Any] = {
     "id": "why-you-procrastinate",
+    "topic": "why we procrastinate",
     "title": "Why You Procrastinate",
     "hook": "You don't procrastinate because you're lazy.",
     "music": {"genre": "lofi", "mood": "curious, warm", "tempo_bpm": 88,
@@ -162,6 +164,150 @@ FALLBACK_STORY: Dict[str, Any] = {
         "category_id": "27",
     },
 }
+
+# Keep a complete local story for every built-in topic.  The quality gate rightly
+# rejects a previously uploaded fallback script, so selecting a different topic
+# must also select different narration rather than only changing the filename.
+FALLBACK_STORIES: List[Dict[str, Any]] = [
+    FALLBACK_STORY,
+    {
+        "id": "why-time-feels-faster",
+        "topic": "why time feels faster as you get older",
+        "title": "Why Time Feels Faster as You Get Older",
+        "hook": "Why did last year feel shorter than your first summer vacation?",
+        "music": {"genre": "ambient", "mood": "curious, reflective", "tempo_bpm": 82,
+                  "prompt": "Reflective curious ambient beat with gentle piano, 82 BPM"},
+        "scenes": [
+            {"beat": "hook", "narration_line": "Why did last year feel shorter than your first summer vacation?",
+             "action": "think", "prop": "clock", "accent": "blue"},
+            {"beat": "disrupt", "narration_line": "Time is not actually speeding up, but your memory records fewer fresh landmarks.",
+             "action": "run", "prop": "clock", "accent": "orange"},
+            {"beat": "unveil", "narration_line": "New experiences get detailed memories, while familiar routines blur together.",
+             "action": "walk", "prop": "book", "accent": "purple"},
+            {"beat": "unveil", "narration_line": "That is why a childhood week felt enormous, packed with first-time discoveries.",
+             "action": "jump", "prop": "exclamation", "accent": "gold"},
+            {"beat": "truth", "narration_line": "Break a routine with something new, and your next month gains more mental landmarks.",
+             "action": "point", "prop": "globe", "accent": "green"},
+            {"beat": "truth", "narration_line": "Your calendar stays the same length; your memories decide how large it feels.",
+             "action": "present", "prop": "clock", "accent": "cyan"},
+            {"beat": "elevate", "narration_line": "What new experience could make this week memorable instead of invisible?",
+             "action": "wave", "prop": "lightbulb", "accent": "red"},
+        ],
+        "youtube": {
+            "title": "Why Time Feels Faster as You Get Older #shorts",
+            "description": "New experiences create more memory landmarks, making familiar time blur together.\n\n#shorts #stickman #psychology",
+            "tags": ["stickman", "time", "psychology", "memory", "shorts", "explained"],
+            "category_id": "27",
+        },
+    },
+    {
+        "id": "why-your-brain-loves-bad-news",
+        "topic": "why your brain loves bad news",
+        "title": "Why Your Brain Loves Bad News",
+        "hook": "Why can one alarming headline beat ten good ones?",
+        "music": {"genre": "electronic", "mood": "tense, curious", "tempo_bpm": 96,
+                  "prompt": "Tense curious electronic pulse with a hopeful lift, 96 BPM"},
+        "scenes": [
+            {"beat": "hook", "narration_line": "Why can one alarming headline beat ten good ones?",
+             "action": "point", "prop": "exclamation", "accent": "red"},
+            {"beat": "disrupt", "narration_line": "It is not because your brain secretly wants misery; danger demanded attention from your ancestors.",
+             "action": "run", "prop": "question", "accent": "orange"},
+            {"beat": "unveil", "narration_line": "Negative information can signal a problem that needs action right now.",
+             "action": "think", "prop": "phone", "accent": "purple"},
+            {"beat": "unveil", "narration_line": "News feeds amplify this reflex because surprising threats keep people watching and scrolling.",
+             "action": "walk", "prop": "chart_up", "accent": "blue"},
+            {"beat": "truth", "narration_line": "Your attention is a warning system, not a balanced scorecard of the world.",
+             "action": "shrug", "prop": "chart_down", "accent": "gold"},
+            {"beat": "truth", "narration_line": "Pair every alarming story with a slower source and one action you can control.",
+             "action": "present", "prop": "heart", "accent": "green"},
+            {"beat": "elevate", "narration_line": "Is your feed informing you, or simply ringing your internal alarm bell?",
+             "action": "wave", "prop": "lightbulb", "accent": "cyan"},
+        ],
+        "youtube": {
+            "title": "Why Your Brain Loves Bad News #shorts",
+            "description": "Your attention system prioritizes threats, so feeds can make danger feel like the whole world.\n\n#shorts #stickman #psychology",
+            "tags": ["stickman", "bad news", "brain", "psychology", "shorts", "explained"],
+            "category_id": "27",
+        },
+    },
+    {
+        "id": "compound-interest-quietly-builds-wealth",
+        "topic": "how compound interest quietly makes people rich",
+        "title": "How Compound Interest Quietly Builds Wealth",
+        "hook": "How can tiny amounts become powerful without a lucky break?",
+        "music": {"genre": "lofi", "mood": "steady, optimistic", "tempo_bpm": 90,
+                  "prompt": "Steady optimistic lofi groove with soft keys, 90 BPM"},
+        "scenes": [
+            {"beat": "hook", "narration_line": "How can tiny amounts become powerful without a lucky break?",
+             "action": "think", "prop": "money", "accent": "gold"},
+            {"beat": "disrupt", "narration_line": "The surprising answer is not finding one perfect investment; it is giving growth time.",
+             "action": "walk", "prop": "clock", "accent": "blue"},
+            {"beat": "unveil", "narration_line": "Compound interest earns returns on your original money and on earlier returns.",
+             "action": "point", "prop": "chart_up", "accent": "green"},
+            {"beat": "unveil", "narration_line": "At first the curve looks flat, because the early gains are small.",
+             "action": "shrug", "prop": "chart_down", "accent": "purple"},
+            {"beat": "truth", "narration_line": "Later, each gain has more money working underneath it, so the curve bends upward.",
+             "action": "run", "prop": "chart_up", "accent": "orange"},
+            {"beat": "truth", "narration_line": "Regular contributions and patience usually matter more than dramatic timing decisions.",
+             "action": "present", "prop": "book", "accent": "cyan"},
+            {"beat": "elevate", "narration_line": "The quiet advantage is starting early. What small amount could start your curve?",
+             "action": "celebrate", "prop": "lightbulb", "accent": "red"},
+        ],
+        "youtube": {
+            "title": "How Compound Interest Quietly Builds Wealth #shorts",
+            "description": "Compound growth starts slowly, then accelerates as returns begin earning returns of their own.\n\n#shorts #stickman #money",
+            "tags": ["stickman", "compound interest", "money", "finance", "shorts", "explained"],
+            "category_id": "27",
+        },
+    },
+    {
+        "id": "why-dreams-fade-after-waking",
+        "topic": "why we forget dreams minutes after waking",
+        "title": "Why Dreams Disappear After You Wake Up",
+        "hook": "Why can a vivid dream vanish before your feet hit the floor?",
+        "music": {"genre": "dream pop", "mood": "mysterious, soft", "tempo_bpm": 76,
+                  "prompt": "Soft mysterious dream-pop texture with airy pads, 76 BPM"},
+        "scenes": [
+            {"beat": "hook", "narration_line": "Why can a vivid dream vanish before your feet hit the floor?",
+             "action": "think", "prop": "question", "accent": "purple"},
+            {"beat": "disrupt", "narration_line": "Dreams are not automatically stored like ordinary memories waiting in a folder.",
+             "action": "shrug", "prop": "book", "accent": "blue"},
+            {"beat": "unveil", "narration_line": "During sleep, brain systems that organize and record details work differently.",
+             "action": "walk", "prop": "clock", "accent": "cyan"},
+            {"beat": "unveil", "narration_line": "Waking adds new sights, sounds, and thoughts that quickly overwrite fragile dream fragments.",
+             "action": "run", "prop": "phone", "accent": "orange"},
+            {"beat": "truth", "narration_line": "The dream may feel detailed, but without attention its story loses every anchor.",
+             "action": "sad", "prop": "heart", "accent": "red"},
+            {"beat": "truth", "narration_line": "Stay still and write a few keywords immediately if you want to keep more.",
+             "action": "present", "prop": "book", "accent": "green"},
+            {"beat": "elevate", "narration_line": "Your dream was not erased; it simply never got a strong path back to you.",
+             "action": "wave", "prop": "lightbulb", "accent": "gold"},
+        ],
+        "youtube": {
+            "title": "Why Dreams Disappear After You Wake Up #shorts",
+            "description": "Dream memories are fragile, and waking attention can overwrite them within minutes.\n\n#shorts #stickman #dreams",
+            "tags": ["stickman", "dreams", "sleep", "memory", "shorts", "explained"],
+            "category_id": "27",
+        },
+    },
+]
+
+FALLBACK_STORY_IDS = {story["id"] for story in FALLBACK_STORIES}
+
+
+def fallback_story_for_topic(topic: Optional[str]) -> Dict[str, Any]:
+    """Return the stable built-in story associated with a known topic.
+
+    Unknown explicit topics retain the original fallback for compatibility; the
+    scheduled pipeline always supplies one of the known topics above.
+    """
+    normalized = re.sub(r"[^a-z0-9]+", " ", str(topic or "").lower()).strip()
+    for story in FALLBACK_STORIES:
+        candidates = (story.get("topic"), story.get("id"), story.get("title"))
+        if normalized and any(normalized == re.sub(r"[^a-z0-9]+", " ", str(value).lower()).strip()
+                              for value in candidates):
+            return story
+    return FALLBACK_STORY
 
 DEFAULT_MODELS = ["gemini-3.5-flash", "gemini-3.8-flash"]
 
@@ -199,9 +345,21 @@ def generate_stickman_blueprint(
                 return blueprint_from_dict(data, style)
             except Exception as e:  # network, quota, bad JSON: try the next model
                 print(f"[stickman_engine] Gemini ({model}) error: {e}")
+    fallback = copy.deepcopy(fallback_story_for_topic(topic))
     if topic:
-        print(f"[stickman_engine] No script for '{topic}' (no GEMINI_API_KEY or Gemini failed); using built-in story.")
-    return blueprint_from_dict(FALLBACK_STORY, style)
+        print(f"[stickman_engine] No script for '{topic}' (no GEMINI_API_KEY or Gemini failed); "
+              f"using built-in story '{fallback['id']}'.")
+    variation_key = re.sub(r"[^a-zA-Z0-9-]", "", os.getenv("CONTENTPILOT_VARIATION_KEY", ""))
+    variation_key = re.sub(r"^run-", "", variation_key)[-8:]
+    if variation_key:
+        label = f"Episode {variation_key}"
+        fallback["title"] = f"{fallback['title']} — {label}"[:100]
+        fallback["youtube"]["title"] = f"{fallback['youtube']['title'].replace(' #shorts', '')} — {label} #shorts"[:100]
+        fallback["scenes"][-1]["narration_line"] = (
+            fallback["scenes"][-1]["narration_line"].rstrip(" !?.")
+            + f" This is {label}; what should we explain next?"
+        )
+    return blueprint_from_dict(fallback, style)
 
 
 def blueprint_from_dict(data: Dict[str, Any], style: str = "light") -> StickmanBlueprint:

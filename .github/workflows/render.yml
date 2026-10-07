@@ -110,6 +110,7 @@ jobs:
         if: steps.batch.outputs.count != '0'
         env:
           CONTENTPILOT_INSIGHTS: .insights/insights.json
+          CONTENTPILOT_VARIATION_KEY: ${{ github.run_id }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
         run: |

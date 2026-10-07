@@ -13,13 +13,15 @@ from unittest import mock
 from PIL import Image, ImageDraw
 
 from src.director.stickman_engine import (
-    ACTIONS, FALLBACK_STORY, PROPS, blueprint_from_dict, generate_stickman_blueprint,
+    ACTIONS, FALLBACK_STORIES, FALLBACK_STORY, PROPS, blueprint_from_dict,
+    generate_stickman_blueprint,
 )
 from src.generators.stickman_video import (
     H, W, draw_figure, draw_prop, pose_for, render_stickman_video, scene_at,
 )
 from src.generators.voice import WordTimestamp
 from src.youtube_upload import youtube_metadata
+from src.stickman_pipeline import DEFAULT_TOPICS, SCHEDULE_UTC_HOURS, default_topics_for_run
 
 
 class TestStickmanDirector(unittest.TestCase):
@@ -59,6 +61,31 @@ class TestStickmanDirector(unittest.TestCase):
         m = bp.manifest()
         self.assertEqual(m["source"], "fallback")
         self.assertGreaterEqual(len(m["script"].split()), 40)
+
+    def test_known_topics_use_distinct_fallback_stories(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            blueprints = [generate_stickman_blueprint(topic=topic) for topic in DEFAULT_TOPICS]
+        self.assertEqual(len({bp.id for bp in blueprints}), len(DEFAULT_TOPICS))
+        self.assertEqual(len({bp.full_script for bp in blueprints}), len(DEFAULT_TOPICS))
+        self.assertTrue(all(bp.manifest()["source"] == "fallback" for bp in blueprints))
+        self.assertEqual({bp.id for bp in blueprints}, {story["id"] for story in FALLBACK_STORIES})
+
+    def test_scheduled_slots_are_unique_and_date_deterministic(self):
+        from datetime import datetime, timezone
+
+        day = datetime(2026, 10, 7, tzinfo=timezone.utc)
+        selected = [default_topics_for_run(1, day.replace(hour=hour))[0]
+                    for hour in SCHEDULE_UTC_HOURS]
+        self.assertEqual(len(set(selected)), len(SCHEDULE_UTC_HOURS))
+        self.assertEqual(selected, [default_topics_for_run(1, day.replace(hour=hour))[0]
+                                    for hour in SCHEDULE_UTC_HOURS])
+
+    def test_fallback_variation_key_changes_story_identity(self):
+        with mock.patch.dict(os.environ, {"CONTENTPILOT_VARIATION_KEY": "run-123456"}, clear=True):
+            blueprint = generate_stickman_blueprint(topic=DEFAULT_TOPICS[0])
+        self.assertIn("Episode 123456", blueprint.youtube.title)
+        self.assertIn("Episode 123456", blueprint.full_script)
+        self.assertEqual(blueprint.manifest()["source"], "fallback")
 
 
 class TestStickmanAnimator(unittest.TestCase):

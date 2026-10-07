@@ -1,5 +1,6 @@
 """Brainrot Director Engine: Generates viral Skibidi, Snackzilla, the Sigma Final Boss, and Meme Lore shorts."""
 
+import copy
 import json
 import os
 import re
@@ -176,12 +177,25 @@ def generate_brainrot_blueprint(
                 print(f"[brainrot_engine] Gemini ({m}) error: {e}, attempting fallback...")
 
     # Return high-converting fallback
-    data = dict(FALLBACK_BRAINROT_STORIES[0])
+    data = copy.deepcopy(FALLBACK_BRAINROT_STORIES[0])
     if topic:
         # Keep fallback titles ≤ 100 chars
         short_topic = topic[:60] if len(topic) > 60 else topic
         data["title"] = f"{short_topic.title()} #shorts"[:100]
         data["youtube"]["title"] = f"{short_topic.title()} Gone Wrong! 💀 #shorts"[:100]
+    # Gemini outages should not cause the same fallback script/title to be
+    # rejected forever. GitHub supplies a per-run key for scheduled jobs; the
+    # suffix is visible as an episode marker and changes the narrated ending.
+    variation_key = re.sub(r"[^a-zA-Z0-9-]", "", os.getenv("CONTENTPILOT_VARIATION_KEY", ""))
+    variation_key = re.sub(r"^run-", "", variation_key)[-8:]
+    if variation_key:
+        label = f"Episode {variation_key}"
+        data["title"] = f"{data['title'].replace(' #shorts', '')} — {label}"[:100]
+        data["youtube"]["title"] = f"{data['youtube']['title'].replace(' #shorts', '')} — {label} #shorts"[:100]
+        data["scenes"][-1]["narration_line"] = (
+            data["scenes"][-1]["narration_line"].rstrip(" !?.")
+            + f" This is {label}; comment what chaos happens next!"
+        )
     return _dict_to_blueprint(data)
 
 
