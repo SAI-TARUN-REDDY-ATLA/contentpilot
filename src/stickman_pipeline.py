@@ -6,6 +6,7 @@ music -> Pillow-drawn stickman animation with word captions -> 1080x1920 MP4 + u
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from datetime import datetime, timezone
@@ -31,6 +32,7 @@ DEFAULT_TOPICS = [
 # slot mapping here means scheduled runs can choose a different topic without
 # changing the workflow or adding state to the upload contract.
 SCHEDULE_UTC_HOURS = (1, 4, 7, 10, 14)
+SCHEDULE_CRONS = tuple(f"30 {hour} * * *" for hour in SCHEDULE_UTC_HOURS)
 
 
 def slugify(text: str) -> str:
@@ -51,6 +53,9 @@ def default_topics_for_run(count: int, now: Optional[datetime] = None) -> List[s
     day_offset = now.date().toordinal() % len(DEFAULT_TOPICS)
     ordered = [DEFAULT_TOPICS[(day_offset + i) % len(DEFAULT_TOPICS)]
                for i in range(len(DEFAULT_TOPICS))]
+    scheduled_cron = os.getenv("CONTENTPILOT_SCHEDULE_CRON", "")
+    if count == 1 and scheduled_cron in SCHEDULE_CRONS:
+        return [ordered[SCHEDULE_CRONS.index(scheduled_cron)]]
     if count == 1 and now.hour in SCHEDULE_UTC_HOURS:
         start = SCHEDULE_UTC_HOURS.index(now.hour)
         return [ordered[start]]

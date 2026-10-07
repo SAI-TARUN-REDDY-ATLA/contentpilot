@@ -21,7 +21,7 @@ from src.generators.stickman_video import (
 )
 from src.generators.voice import WordTimestamp
 from src.youtube_upload import youtube_metadata
-from src.stickman_pipeline import DEFAULT_TOPICS, SCHEDULE_UTC_HOURS, default_topics_for_run
+from src.stickman_pipeline import DEFAULT_TOPICS, SCHEDULE_CRONS, SCHEDULE_UTC_HOURS, default_topics_for_run
 
 
 class TestStickmanDirector(unittest.TestCase):
@@ -86,6 +86,15 @@ class TestStickmanDirector(unittest.TestCase):
         self.assertIn("Episode 123456", blueprint.youtube.title)
         self.assertIn("Episode 123456", blueprint.full_script)
         self.assertEqual(blueprint.manifest()["source"], "fallback")
+
+    def test_schedule_cron_selects_slot_even_when_runner_is_delayed(self):
+        from datetime import datetime, timezone
+
+        delayed = datetime(2026, 10, 7, 18, 59, tzinfo=timezone.utc)
+        with mock.patch.dict(os.environ, {"CONTENTPILOT_SCHEDULE_CRON": SCHEDULE_CRONS[2]}, clear=True):
+            selected = default_topics_for_run(1, delayed)[0]
+        expected = default_topics_for_run(1, delayed.replace(hour=SCHEDULE_UTC_HOURS[2]))[0]
+        self.assertEqual(selected, expected)
 
 
 class TestStickmanAnimator(unittest.TestCase):

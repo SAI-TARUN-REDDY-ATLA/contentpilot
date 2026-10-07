@@ -71,6 +71,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CONTENTPILOT_VARIATION_KEY: ${{ github.run_id }}
+          CONTENTPILOT_SCHEDULE_CRON: ${{ github.event.schedule || '' }}
           TOPIC: ${{ inputs.topic }}
           COUNT: ${{ inputs.batch_count || '1' }}
           STYLE: ${{ inputs.style || 'dark' }}
