@@ -12,3 +12,4 @@ token*.json
 .upload-history/
 .insights/
 analytics/
+assets/gameplay/*.mp4
